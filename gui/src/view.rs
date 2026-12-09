@@ -90,7 +90,10 @@ impl State {
                 "swc":p.swc_v,"ldo18":p.ldo_1v8_v,"ldo10":p.ldo_1v0_v
             })).collect::<Vec<_>>()).unwrap_or_default(),
             "spd":s.map(|s|s.spd.iter().map(|m|json!({
-                "slot":m.slot,"manufacturer":m.manufacturer,"partNumber":m.part_number,"capacityMb":m.capacity_mb
+                "slot":m.slot,"manufacturer":m.manufacturer,"partNumber":m.part_number,"capacityMb":m.capacity_mb,
+                "jedec":m.jedec.as_ref().map(spd_profile),
+                "xmp":m.xmp.iter().map(spd_profile).collect::<Vec<_>>(),
+                "expo":m.expo.iter().map(spd_profile).collect::<Vec<_>>()
             })).collect::<Vec<_>>()).unwrap_or_default(),
             "memoryCapacityMb":s.and_then(|s|s.memory_total_mb),
             "firmware":{"loaded":firmware.is_some(),"source":firmware.map(|f|f.source.as_str()).unwrap_or("No firmware capture imported"),"metadataMatches":firmware.is_some_and(|f|f.metadata_verified),"rows":fw_rows,"error":s.and_then(|s|s.firmware_error.as_ref())},
@@ -100,6 +103,22 @@ impl State {
             "pmVersion":s.and_then(|s|s.pm_table_version).map(|v|format!("0x{v:06X}"))
         }).to_string()
     }
+}
+
+fn spd_profile(profile: &zentools::spd::SpdProfile) -> Value {
+    json!({
+        "source":profile.source,"name":profile.name,"enabled":profile.enabled,
+        "mtS":profile.mt_s,"cl":profile.cl,
+        "vddMv":profile.vdd_mv,"vddqMv":profile.vddq_mv,"vppMv":profile.vpp_mv,
+        "tAaPs":profile.t_aa_ps,"tRcdPs":profile.t_rcd_ps,"tRpPs":profile.t_rp_ps,
+        "tRasPs":profile.t_ras_ps,"tRcPs":profile.t_rc_ps,"tWrPs":profile.t_wr_ps,
+        "tRfc1Ns":profile.t_rfc1_ns,"tRfc2Ns":profile.t_rfc2_ns,"tRfcsbNs":profile.t_rfcsb_ns,
+        "tRrdLPs":profile.t_rrd_l_ps,"tCcdLPs":profile.t_ccd_l_ps,
+        "tCcdLwrPs":profile.t_ccd_l_wr_ps,"tCcdLwr2Ps":profile.t_ccd_l_wr2_ps,
+        "tFawPs":profile.t_faw_ps,"tCcdLwtrPs":profile.t_ccd_l_wtr_ps,
+        "tCcdSwtrPs":profile.t_ccd_s_wtr_ps,"tRtpPs":profile.t_rtp_ps,
+        "secondaryPopulated":profile.secondary_populated,"checksumOk":profile.checksum_ok
+    })
 }
 
 fn display(value: Option<f64>, precision: usize) -> String {

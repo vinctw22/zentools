@@ -19,6 +19,27 @@ ScrollView {
     readonly property var channel: viewState.channels.length > channelSelection ? viewState.channels[channelSelection] : null
     readonly property var pmic: (viewState.pmic && viewState.pmic.length > channelSelection) ? viewState.pmic[channelSelection] : null
     readonly property var spd: (viewState.spd && viewState.spd.length > channelSelection) ? viewState.spd[channelSelection] : null
+    readonly property var spdProfiles: {
+        var module = memoryScroll.spd;
+        if (!module) return [];
+        var list = [];
+        if (module.jedec) list.push(module.jedec);
+        if (module.xmp) for (var i = 0; i < module.xmp.length; i++) list.push(module.xmp[i]);
+        if (module.expo) for (var i = 0; i < module.expo.length; i++) list.push(module.expo[i]);
+        return list;
+    }
+    function spdVoltage(mv) {
+        return (mv / 1000).toFixed(2);
+    }
+    function spdTime(ps) {
+        return (ps / 1000).toFixed(2);
+    }
+    function spdCrc(ok) {
+        return ok === true ? "OK" : (ok === false ? "BAD" : "—");
+    }
+    function spdColor(source) {
+        return source === "JEDEC" ? "#80e5c7" : (source === "XMP" ? "#6484bf" : "#d29249");
+    }
     signal importRequested
     clip: true
     contentWidth: availableWidth
@@ -260,6 +281,137 @@ ScrollView {
                                     font.weight: Font.DemiBold
                                 }
                             }
+                        }
+                    }
+                }
+            }
+        }
+        Panel {
+            visible: memoryScroll.spdProfiles.length > 0
+            Layout.fillWidth: true
+            Layout.leftMargin: 30
+            Layout.rightMargin: 30
+            implicitHeight: spdProfilesColumn.implicitHeight + 40
+            ColumnLayout {
+                id: spdProfilesColumn
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.margins: 20
+                spacing: 6
+                RowLayout {
+                    Layout.fillWidth: true
+                    Text {
+                        text: "SPD PROFILES"
+                        color: "#d6e0ec"
+                        font.pixelSize: 20
+                        font.weight: Font.DemiBold
+                        Layout.fillWidth: true
+                    }
+                    Text {
+                        text: "JEDEC / XMP 3.0 / EXPO · CRC checked"
+                        color: "#b3c1d2"
+                        font.pixelSize: 11
+                        font.letterSpacing: 1
+                    }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.topMargin: 4
+                    spacing: 8
+                    Text { text: "SOURCE"; Layout.preferredWidth: 75; color: "#aebccd"; font.pixelSize: 10; font.letterSpacing: 1 }
+                    Text { text: "PROFILE"; Layout.preferredWidth: 125; color: "#aebccd"; font.pixelSize: 10; font.letterSpacing: 1 }
+                    Text { text: "SPEED"; Layout.preferredWidth: 70; color: "#aebccd"; font.pixelSize: 10; font.letterSpacing: 1 }
+                    Text { text: "CL"; Layout.preferredWidth: 40; color: "#aebccd"; font.pixelSize: 10; font.letterSpacing: 1 }
+                    Text { text: "VDD / VDDQ / VPP"; Layout.preferredWidth: 210; color: "#aebccd"; font.pixelSize: 10; font.letterSpacing: 1 }
+                    Text { text: "tAA"; Layout.preferredWidth: 65; color: "#aebccd"; font.pixelSize: 10; font.letterSpacing: 1 }
+                    Text { text: "tRCD"; Layout.preferredWidth: 65; color: "#aebccd"; font.pixelSize: 10; font.letterSpacing: 1 }
+                    Text { text: "tRP"; Layout.preferredWidth: 60; color: "#aebccd"; font.pixelSize: 10; font.letterSpacing: 1 }
+                    Text { text: "tRAS"; Layout.preferredWidth: 65; color: "#aebccd"; font.pixelSize: 10; font.letterSpacing: 1 }
+                    Text { text: "tRC"; Layout.preferredWidth: 60; color: "#aebccd"; font.pixelSize: 10; font.letterSpacing: 1 }
+                    Text { text: "tRFC1"; Layout.preferredWidth: 80; color: "#aebccd"; font.pixelSize: 10; font.letterSpacing: 1 }
+                    Text { text: "CRC"; Layout.preferredWidth: 40; color: "#aebccd"; font.pixelSize: 10; font.letterSpacing: 1 }
+                }
+                Repeater {
+                    model: memoryScroll.spdProfiles
+                    delegate: ColumnLayout {
+                        required property var modelData
+                        Layout.fillWidth: true
+                        spacing: 1
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 8
+                            Text {
+                                text: modelData.source + (modelData.enabled ? "" : " (off)")
+                                Layout.preferredWidth: 75
+                                color: memoryScroll.spdColor(modelData.source)
+                                font.pixelSize: 12
+                                font.weight: Font.DemiBold
+                                elide: Text.ElideRight
+                            }
+                            Text {
+                                text: modelData.name
+                                Layout.preferredWidth: 125
+                                color: "#d6e0ec"
+                                font.pixelSize: 12
+                                elide: Text.ElideRight
+                            }
+                            Text {
+                                text: modelData.mtS + " MT/s"
+                                Layout.preferredWidth: 70
+                                color: "#e6edf5"
+                                font.pixelSize: 12
+                                font.family: "monospace"
+                            }
+                            Text {
+                                text: modelData.cl === null || modelData.cl === undefined ? "—" : "CL" + modelData.cl
+                                Layout.preferredWidth: 40
+                                color: "#e6edf5"
+                                font.pixelSize: 12
+                                font.family: "monospace"
+                            }
+                            Text {
+                                text: "VDD " + memoryScroll.spdVoltage(modelData.vddMv) + " / " + memoryScroll.spdVoltage(modelData.vddqMv) + " / " + memoryScroll.spdVoltage(modelData.vppMv)
+                                Layout.preferredWidth: 210
+                                color: "#d6e0ec"
+                                font.pixelSize: 12
+                                font.family: "monospace"
+                            }
+                            Text { text: memoryScroll.spdTime(modelData.tAaPs); Layout.preferredWidth: 65; color: "#e6edf5"; font.pixelSize: 12; font.family: "monospace" }
+                            Text { text: memoryScroll.spdTime(modelData.tRcdPs); Layout.preferredWidth: 65; color: "#e6edf5"; font.pixelSize: 12; font.family: "monospace" }
+                            Text { text: memoryScroll.spdTime(modelData.tRpPs); Layout.preferredWidth: 60; color: "#e6edf5"; font.pixelSize: 12; font.family: "monospace" }
+                            Text { text: memoryScroll.spdTime(modelData.tRasPs); Layout.preferredWidth: 65; color: "#e6edf5"; font.pixelSize: 12; font.family: "monospace" }
+                            Text { text: memoryScroll.spdTime(modelData.tRcPs); Layout.preferredWidth: 60; color: "#e6edf5"; font.pixelSize: 12; font.family: "monospace" }
+                            Text { text: modelData.tRfc1Ns + " ns"; Layout.preferredWidth: 80; color: "#d6e0ec"; font.pixelSize: 12; font.family: "monospace" }
+                            Text {
+                                text: memoryScroll.spdCrc(modelData.checksumOk)
+                                Layout.preferredWidth: 40
+                                color: modelData.checksumOk === true ? "#65bea7" : (modelData.checksumOk === false ? "#e0a0a0" : "#aebccd")
+                                font.pixelSize: 12
+                                font.weight: Font.DemiBold
+                            }
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            text: modelData.secondaryPopulated
+                                ? "secondary: tRRD_L " + memoryScroll.spdTime(modelData.tRrdLPs)
+                                    + " · tCCD_L " + memoryScroll.spdTime(modelData.tCcdLPs)
+                                    + " · tCCD_L_WR " + memoryScroll.spdTime(modelData.tCcdLwrPs)
+                                    + " · tCCD_L_WR2 " + memoryScroll.spdTime(modelData.tCcdLwr2Ps)
+                                    + " · tFAW " + memoryScroll.spdTime(modelData.tFawPs)
+                                    + " · tCCD_L_WTR " + memoryScroll.spdTime(modelData.tCcdLwtrPs)
+                                    + " · tCCD_S_WTR " + memoryScroll.spdTime(modelData.tCcdSwtrPs)
+                                    + " · tRTP " + memoryScroll.spdTime(modelData.tRtpPs) + " ns"
+                                : "secondary: not populated"
+                            color: "#aebccd"
+                            font.pixelSize: 10
+                            font.family: "monospace"
+                            elide: Text.ElideRight
+                        }
+                        Rectangle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 1
+                            color: "#2a3442"
                         }
                     }
                 }
