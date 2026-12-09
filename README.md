@@ -66,6 +66,52 @@ online installer (`QMAKE=~/Qt/6.12.1/gcc_64/bin/qmake`), with
 `RUSTFLAGS="-C target-cpu=native -C link-arg=-fuse-ld=lld"` and the Fedora
 `gcc-c++`, `cmake`, `make`, `lld`, and `mesa-libGL-devel` packages.
 
+## GUI and CLI
+
+The desktop app is primarily the tuning surface:
+
+- **Memory** is the working area for controller timings, subtimings, BGS /
+  BGS Alt, and the per-DIMM PMIC voltages.
+- **Overview** summarizes the platform (CPU, board, BIOS, AGESA, memory
+  capacity), clocks, voltages, PPT / TDC / EDC, and the collapsible per-core
+  view.
+
+### Memory
+
+![ZenTools Memory page](docs/images/zentools-memory.png)
+
+The Memory page shows the live DDR5 speed and per-DIMM capacity, the SPD
+module part number, MCLK / command rate / gear-down / power-down / nitro, and
+the DIMM PMIC VDD, VDDQ, and VPP rails. The four timing cards cover Primary,
+Secondary & refresh, Tertiary, and Additional subtimings; the Raphael
+additions include tRCpb / tRPpb, tRFC (ns), tRFCsb (ns), tREFI (ns),
+tRRDDLR, tFAWSLR / tFAWDLR, tWRPRE / tRDPRE, and the refresh mode. BGS and
+BGS Alt are decoded from the UMC registers (Enabled / Disabled).
+
+### Overview
+
+![ZenTools Overview page](docs/images/zentools-overview.png)
+
+The Overview page shows the board, BIOS, AGESA, and memory summary, the live
+MCLK / UCLK / FCLK, core / SoC / VDD MISC / VDDP voltages, PPT / TDC / EDC
+consumption and limits, and the per-core section (collapsed by default).
+
+### CLI
+
+The CLI remains the headless, scriptable path:
+
+- `zentools pmic` — per-DIMM PMIC VDD / VDDQ / VPP and LDO readings.
+- `zentools spd` — DIMM manufacturer, part number, and installed capacity.
+- `zentools mem` — primary timings and subtimings for every channel; add
+  `--raw` for the captured UMC registers and refresh banks.
+- `zentools smu info` — SMU version, codename, PM table version and size.
+- `zentools smu pm-table` — decode the Raphael 0x540004 PM table (clocks,
+  PPT / TDC / EDC, voltages).
+- `zentools smu monitor` — live temperature, power, voltage, and per-core
+  telemetry.
+- `zentools-helper` — privileged helper used by the GUI through `pkexec` or
+  the optional Unix-socket service.
+
 ## Features
 
 | Command | What it does | Requires |
