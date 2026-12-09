@@ -380,7 +380,6 @@ ScrollView {
                                     delegate: ColumnLayout {
                                         id: profileBlock
                                         required property var modelData
-                                        property bool expanded: false
                                         Layout.fillWidth: true
                                         spacing: 4
                                         RowLayout {
@@ -394,7 +393,7 @@ ScrollView {
                                                 elide: Text.ElideRight
                                             }
                                             Text {
-                                                text: (modelData.enabled ? "Enabled" : "Disabled") + " · " + memoryScroll.spdCrc(modelData.checksumOk)
+                                                text: (modelData.enabled ? "Enabled" : "Disabled") + " · CRC " + memoryScroll.spdCrc(modelData.checksumOk)
                                                 color: modelData.checksumOk === false ? "#e0a0a0" : (modelData.enabled ? "#65bea7" : "#aebccd")
                                                 font.pixelSize: 10
                                                 font.letterSpacing: 1
@@ -441,37 +440,53 @@ ScrollView {
                                                 }
                                             }
                                         }
-                                        RowLayout {
+                                        Text {
+                                            visible: modelData.secondaryPopulated
+                                            text: "SECONDARY"
+                                            color: "#aebccd"
+                                            font.pixelSize: 9
+                                            font.letterSpacing: 1
+                                        }
+                                        GridLayout {
+                                            visible: modelData.secondaryPopulated
                                             Layout.fillWidth: true
-                                            spacing: 4
-                                            Text {
-                                                text: modelData.secondaryPopulated
-                                                    ? (profileBlock.expanded ? "▾ secondary timings" : "▸ secondary timings")
-                                                    : "secondary: not populated"
-                                                color: modelData.secondaryPopulated ? "#80b7d9" : "#aebccd"
-                                                font.pixelSize: 10
-                                            }
-                                            TapHandler {
-                                                enabled: modelData.secondaryPopulated
-                                                cursorShape: Qt.PointingHandCursor
-                                                onTapped: profileBlock.expanded = !profileBlock.expanded
+                                            columns: 4
+                                            columnSpacing: 10
+                                            rowSpacing: 2
+                                            Repeater {
+                                                model: [
+                                                    { label: "tRRD_L", value: memoryScroll.spdTime(modelData.tRrdLPs) + " ns" },
+                                                    { label: "tCCD_L", value: memoryScroll.spdTime(modelData.tCcdLPs) + " ns" },
+                                                    { label: "tCCD_L_WR", value: memoryScroll.spdTime(modelData.tCcdLwrPs) + " ns" },
+                                                    { label: "tCCD_L_WR2", value: memoryScroll.spdTime(modelData.tCcdLwr2Ps) + " ns" },
+                                                    { label: "tFAW", value: memoryScroll.spdTime(modelData.tFawPs) + " ns" },
+                                                    { label: "tCCD_L_WTR", value: memoryScroll.spdTime(modelData.tCcdLwtrPs) + " ns" },
+                                                    { label: "tCCD_S_WTR", value: memoryScroll.spdTime(modelData.tCcdSwtrPs) + " ns" },
+                                                    { label: "tRTP", value: memoryScroll.spdTime(modelData.tRtpPs) + " ns" }
+                                                ]
+                                                delegate: ColumnLayout {
+                                                    required property var modelData
+                                                    spacing: 0
+                                                    Text {
+                                                        text: modelData.label
+                                                        color: "#aebccd"
+                                                        font.pixelSize: 9
+                                                        font.letterSpacing: 1
+                                                    }
+                                                    Text {
+                                                        text: modelData.value
+                                                        color: "#d6e0ec"
+                                                        font.pixelSize: 11
+                                                        font.family: "monospace"
+                                                    }
+                                                }
                                             }
                                         }
                                         Text {
-                                            visible: profileBlock.expanded && modelData.secondaryPopulated
-                                            Layout.fillWidth: true
-                                            text: "tRRD_L " + memoryScroll.spdTime(modelData.tRrdLPs)
-                                                + " · tCCD_L " + memoryScroll.spdTime(modelData.tCcdLPs)
-                                                + " · tCCD_L_WR " + memoryScroll.spdTime(modelData.tCcdLwrPs)
-                                                + " · tCCD_L_WR2 " + memoryScroll.spdTime(modelData.tCcdLwr2Ps)
-                                                + " · tFAW " + memoryScroll.spdTime(modelData.tFawPs)
-                                                + " · tCCD_L_WTR " + memoryScroll.spdTime(modelData.tCcdLwtrPs)
-                                                + " · tCCD_S_WTR " + memoryScroll.spdTime(modelData.tCcdSwtrPs)
-                                                + " · tRTP " + memoryScroll.spdTime(modelData.tRtpPs) + " ns"
+                                            visible: !modelData.secondaryPopulated
+                                            text: "secondary: not populated"
                                             color: "#aebccd"
                                             font.pixelSize: 10
-                                            font.family: "monospace"
-                                            wrapMode: Text.WordWrap
                                         }
                                     }
                                 }
