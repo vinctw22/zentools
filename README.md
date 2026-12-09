@@ -95,13 +95,18 @@ The desktop app is primarily the tuning surface:
 
 ![ZenTools Memory page](docs/images/zentools-memory.png)
 
+![ZenTools SPD profiles](docs/images/zentools-spd-profiles.png)
+
 The Memory page shows the live DDR5 speed and per-DIMM capacity, the SPD
 module part number, MCLK / command rate / gear-down / power-down / nitro, and
 the DIMM PMIC VDD, VDDQ, and VPP rails. The four timing cards cover Primary,
 Secondary & refresh, Tertiary, and Additional subtimings; the Raphael
 additions include tRCpb / tRPpb, tRFC (ns), tRFCsb (ns), tREFI (ns),
 tRRDDLR, tFAWSLR / tFAWDLR, tWRPRE / tRDPRE, and the refresh mode. BGS and
-BGS Alt are decoded from the UMC registers (Enabled / Disabled).
+BGS Alt are decoded from the UMC registers (Enabled / Disabled). The SPD
+PROFILES panel groups the JEDEC baseline, XMP 3.0, and EXPO profiles with their
+primary and secondary timings; XMP reports `not populated` where the module
+leaves secondary timings empty.
 
 ### Overview
 
