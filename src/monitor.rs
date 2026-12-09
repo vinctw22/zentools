@@ -3,12 +3,12 @@ use crate::{
     aod::{self, AodCapture},
     epp::{EppManager, EppProfile},
     pmic,
-    spd,
     smu::{
         self, CpuCodename, CpuMetrics, cpufreq, driver,
         mem::{self, MemConfig, MemType},
         msr, smn,
     },
+    spd,
 };
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};

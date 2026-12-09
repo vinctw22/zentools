@@ -284,8 +284,12 @@ fn run(
                 }) => {
                     state.elevated = true;
                     state.authorizing = false;
-                    if state.message.starts_with("Waiting for system authorization")
-                        || state.message.starts_with("Connecting to the ZenTools system service")
+                    if state
+                        .message
+                        .starts_with("Waiting for system authorization")
+                        || state
+                            .message
+                            .starts_with("Connecting to the ZenTools system service")
                     {
                         state.message.clear();
                     }

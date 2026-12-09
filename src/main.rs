@@ -71,8 +71,12 @@ enum Commands {
     },
     /// Show DDR5 DIMM PMIC voltages (VDD/VDDQ/VPP)
     Pmic,
-    /// Show DDR5 DIMM SPD manufacturer and part number
-    Spd,
+    /// Show DDR5 DIMM SPD manufacturer, part number, and JEDEC/XMP/EXPO profiles
+    Spd {
+        /// Decode a saved 1024-byte SPD dump instead of the live EEPROM
+        #[arg(long)]
+        file: Option<std::path::PathBuf>,
+    },
 }
 
 #[derive(Subcommand, Debug)]
@@ -197,7 +201,7 @@ fn run() -> Result<()> {
         Some(Commands::Smu { command }) => cmd::smu::handle_command(command),
         Some(Commands::Mem { raw }) => cmd::mem::handle(raw),
         Some(Commands::Pmic) => Ok(cmd::pmic::handle()),
-        Some(Commands::Spd) => Ok(cmd::spd::handle()),
+        Some(Commands::Spd { file }) => Ok(cmd::spd::handle(file)),
         None => {
             Cli::command().print_help()?;
             Ok(())

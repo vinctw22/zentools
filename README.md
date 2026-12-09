@@ -37,8 +37,9 @@ Changes on top of upstream:
 
 - **Per-DIMM DDR5 PMIC telemetry** through `i2c-dev`: VDD, VDDQ, VPP, the
   1.8 V / 1.0 V LDOs, plus the JEDEC PMIC50x0 ADC sequence.
-- **SPD module identification**: manufacturer, part number, and per-DIMM
-  capacity from the `spd5118` EEPROM.
+- **SPD module identification and profiles**: manufacturer, part number,
+  per-DIMM capacity, JEDEC baseline timings, XMP 3.0 profiles, and EXPO
+  profiles, with CRC checks.
 - **Raphael PM table 0x540004** parsing: MCLK / UCLK / FCLK, PPT / TDC / EDC
   limits and currents, VSOC, VDD MISC, and CLDO VDDP.
 - **Memory mapping decode**: BGS / BGS Alt status using the UMC decode from
@@ -65,6 +66,20 @@ GUI build note for this configuration: Qt 6.12.1 was used from the official
 online installer (`QMAKE=~/Qt/6.12.1/gcc_64/bin/qmake`), with
 `RUSTFLAGS="-C target-cpu=native -C link-arg=-fuse-ld=lld"` and the Fedora
 `gcc-c++`, `cmake`, `make`, `lld`, and `mesa-libGL-devel` packages.
+
+### SPD profiles on the tested kit
+
+The Crucial `CT64G56C46U5.M16B1` modules carry both XMP 3.0 and EXPO data.
+The XMP profiles have primary timings but no secondary block; the EXPO
+profiles are complete.
+
+| Source | Profile | VDD / VDDQ / VPP | tAA / tRCD / tRP | tRAS / tRC | tRFC1 | Secondary | CRC |
+|--------|---------|------------------|------------------|------------|-------|-----------|-----|
+| JEDEC | 5600 MT/s CL46 | 1.10 / 1.10 / 1.80 V | 16.0 / 16.0 / 16.0 ns | 32.0 / 48.0 ns | 410 ns | full | OK |
+| XMP | 5600 CL46 | 1.10 / 1.10 / 1.80 V | 16.4 / 16.0 / 16.0 ns | 32.0 / 48.0 ns | 410 ns | not populated | OK |
+| XMP | 5200 CL42 | 1.10 / 1.10 / 1.80 V | 16.0 / 16.0 / 16.0 ns | 32.0 / 48.0 ns | 410 ns | not populated | OK |
+| EXPO | 5600 CL46 | 1.10 / 1.10 / 1.80 V | 16.4 / 16.0 / 16.0 ns | 32.0 / 48.0 ns | 410 ns | full | OK |
+| EXPO | 5200 CL42 | 1.10 / 1.10 / 1.80 V | 16.0 / 16.0 / 16.0 ns | 32.0 / 48.0 ns | 410 ns | full | OK |
 
 ## GUI and CLI
 
@@ -101,7 +116,9 @@ consumption and limits, and the per-core section (collapsed by default).
 The CLI remains the headless, scriptable path:
 
 - `zentools pmic` — per-DIMM PMIC VDD / VDDQ / VPP and LDO readings.
-- `zentools spd` — DIMM manufacturer, part number, and installed capacity.
+- `zentools spd` — DIMM manufacturer, part number, capacity, and JEDEC /
+  XMP 3.0 / EXPO profiles. Use `--file <dump>` to decode a saved 1024-byte
+  SPD image.
 - `zentools mem` — primary timings and subtimings for every channel; add
   `--raw` for the captured UMC registers and refresh banks.
 - `zentools smu info` — SMU version, codename, PM table version and size.

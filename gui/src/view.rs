@@ -132,12 +132,16 @@ fn channel(
         && let Some(rows) = secondary.get_mut("rows").and_then(Value::as_array_mut)
     {
         if let Some(rfc) = t.trfc {
-            rows.push(json!({"name":"tRFC (ns)","value":format!("{:.1}", rfc as f64 * 1000.0 / mclk)}));
+            rows.push(
+                json!({"name":"tRFC (ns)","value":format!("{:.1}", rfc as f64 * 1000.0 / mclk)}),
+            );
         }
         if let Some(rfcsb) = t.trfcsb {
             rows.push(json!({"name":"tRFCsb (ns)","value":format!("{:.1}", rfcsb as f64 * 1000.0 / mclk)}));
         }
-        rows.push(json!({"name":"tREFI (ns)","value":format!("{:.1}", t.trefi as f64 * 1000.0 / mclk)}));
+        rows.push(
+            json!({"name":"tREFI (ns)","value":format!("{:.1}", t.trefi as f64 * 1000.0 / mclk)}),
+        );
     }
     if let Some(additional) = groups.get_mut(3)
         && let Some(rows) = additional.get_mut("rows").and_then(Value::as_array_mut)

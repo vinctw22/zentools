@@ -98,13 +98,7 @@ mod linux {
             size: I2C_SMBUS_BYTE_DATA,
             data: &mut data as *mut SmbusData,
         };
-        let rc = unsafe {
-            libc::ioctl(
-                fd,
-                I2C_SMBUS,
-                &mut transfer as *mut I2cSmbusIoctlData,
-            )
-        };
+        let rc = unsafe { libc::ioctl(fd, I2C_SMBUS, &mut transfer as *mut I2cSmbusIoctlData) };
         if rc < 0 {
             return Err(io::Error::last_os_error());
         }
@@ -119,13 +113,7 @@ mod linux {
             size: I2C_SMBUS_BYTE_DATA,
             data: &mut data as *mut SmbusData,
         };
-        let rc = unsafe {
-            libc::ioctl(
-                fd,
-                I2C_SMBUS,
-                &mut transfer as *mut I2cSmbusIoctlData,
-            )
-        };
+        let rc = unsafe { libc::ioctl(fd, I2C_SMBUS, &mut transfer as *mut I2cSmbusIoctlData) };
         if rc < 0 {
             Err(io::Error::last_os_error())
         } else {
