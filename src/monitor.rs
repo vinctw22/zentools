@@ -693,6 +693,8 @@ mod tests {
         let identity = Identity {
             model: "Test".into(),
             board: "Board".into(),
+            board_vendor: "Vendor".into(),
+            agesa: None,
             bios: String::new(),
             boot_id: String::new(),
             topology: None,

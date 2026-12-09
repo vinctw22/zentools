@@ -260,8 +260,12 @@ mod tests {
         // SMN reader pointing to nonexistent device
         let smn = smn::SmnReader::with_device("/nonexistent".to_string(), false);
         let metrics = read_metrics(Some(&smn), None, None);
-        // SMN is "available" check will fail, so no data filled
-        assert!(metrics.tctl_temp_c.is_none());
+        // The SMN reader is unavailable. If the ryzen_smu driver is also absent,
+        // no source can fill the temperature; with the driver loaded the PM table
+        // is still a valid Tier 2 source.
+        if !std::path::Path::new(SMU_DRV_PATH).exists() {
+            assert!(metrics.tctl_temp_c.is_none());
+        }
     }
 
     // =========================================================================
