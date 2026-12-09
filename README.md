@@ -21,6 +21,51 @@ just install-gui         # optional release build + user desktop launcher
 See [the GUI guide](docs/gui.md) for dependencies and usage, including the
 optional [system service with Unix socket IPC](docs/gui.md#system-service-and-ipc).
 
+## Linux DDR5 telemetry fork
+
+This fork is tested on the following configuration:
+
+| Component | Detail |
+|-----------|--------|
+| CPU | AMD Ryzen 9 7900X (Raphael, Zen 4, family 19h model 61h) |
+| Motherboard | ASRock B650M-HDV/M.2, BIOS 4.21, AGESA ComboAm5PI 1.3.0.1 |
+| Memory | 2 × Crucial CT64G56C46U5.M16B1 (64 GB DDR5-5600, running DDR5-6000 CL40) |
+| OS | Fedora 45, kernel 7.3.8 |
+| Telemetry | `ryzen_smu` 0.1.7 |
+
+Changes on top of upstream:
+
+- **Per-DIMM DDR5 PMIC telemetry** through `i2c-dev`: VDD, VDDQ, VPP, the
+  1.8 V / 1.0 V LDOs, plus the JEDEC PMIC50x0 ADC sequence.
+- **SPD module identification**: manufacturer, part number, and per-DIMM
+  capacity from the `spd5118` EEPROM.
+- **Raphael PM table 0x540004** parsing: MCLK / UCLK / FCLK, PPT / TDC / EDC
+  limits and currents, VSOC, VDD MISC, and CLDO VDDP.
+- **Memory mapping decode**: BGS / BGS Alt status using the UMC decode from
+  [memtimings-linux](https://github.com/connor-gh/memtimings-linux), plus
+  tRCpb, tRPpb, tRFCsb (ns), tRRDDLR, tFAWSLR / tFAWDLR, tWRPRE, tRDPRE, and
+  the refresh mode.
+- **Desktop UI**: dark Qt/QML theme, board / BIOS / AGESA / memory summary on
+  the Overview page, a collapsible per-core section, and the DIMM PMIC and
+  module rows on the Memory page.
+- Fixed the stale `Waiting for system authorization...` banner after a
+  successful hardware authorization.
+
+Known limitations:
+
+- BGS / BGS Alt come from the UMC registers. Linux has no AMD_ACPI WMI, so the
+  BIOS `BankSwapMode` value itself is not readable; only the resolved UMC state
+  is shown.
+- ODT / RTT / drive-strength settings and CPU VDDIO come from APOB/WMI and are
+  not exposed on Linux.
+- Per-bank / per-rank fields can legitimately read `0` when AGESA leaves them
+  on auto; `tWRPRE` / `tRDPRE` can be `N/A` on Raphael.
+
+GUI build note for this configuration: Qt 6.12.1 was used from the official
+online installer (`QMAKE=~/Qt/6.12.1/gcc_64/bin/qmake`), with
+`RUSTFLAGS="-C target-cpu=native -C link-arg=-fuse-ld=lld"` and the Fedora
+`gcc-c++`, `cmake`, `make`, `lld`, and `mesa-libGL-devel` packages.
+
 ## Features
 
 | Command | What it does | Requires |

@@ -225,6 +225,101 @@ const ZEN4_FIELDS: &[PmTableField] = &[
     },
 ];
 
+/// Raphael PM table (AGESA 1.2.x, versions 0x540000-0x540005) field map.
+/// Offsets from ZenStates-Core (Hardware/PowerTable.cs) for version 0x540004.
+const ZEN4_RAPHAEL_FIELDS: &[PmTableField] = &[
+    PmTableField {
+        name: "PPT Limit",
+        offset: 0x008,
+        data_type: FieldType::F32,
+        unit: "W",
+    },
+    PmTableField {
+        name: "PPT Current",
+        offset: 0x00C,
+        data_type: FieldType::F32,
+        unit: "W",
+    },
+    PmTableField {
+        name: "TDC Limit",
+        offset: 0x020,
+        data_type: FieldType::F32,
+        unit: "A",
+    },
+    PmTableField {
+        name: "TDC Current",
+        offset: 0x024,
+        data_type: FieldType::F32,
+        unit: "A",
+    },
+    PmTableField {
+        name: "TjMax",
+        offset: 0x028,
+        data_type: FieldType::F32,
+        unit: "C",
+    },
+    PmTableField {
+        name: "Tctl",
+        offset: 0x02C,
+        data_type: FieldType::F32,
+        unit: "C",
+    },
+    PmTableField {
+        name: "EDC Limit",
+        offset: 0x0F4,
+        data_type: FieldType::F32,
+        unit: "A",
+    },
+    PmTableField {
+        name: "EDC Current",
+        offset: 0x0F8,
+        data_type: FieldType::F32,
+        unit: "A",
+    },
+    PmTableField {
+        name: "Vcore",
+        offset: 0x0BC,
+        data_type: FieldType::F32,
+        unit: "V",
+    },
+    PmTableField {
+        name: "VSOC",
+        offset: 0x0D0,
+        data_type: FieldType::F32,
+        unit: "V",
+    },
+    PmTableField {
+        name: "VDD_MISC_RAIL",
+        offset: 0x0E4,
+        data_type: FieldType::F32,
+        unit: "V",
+    },
+    PmTableField {
+        name: "FCLK",
+        offset: 0x118,
+        data_type: FieldType::F32,
+        unit: "MHz",
+    },
+    PmTableField {
+        name: "UCLK",
+        offset: 0x128,
+        data_type: FieldType::F32,
+        unit: "MHz",
+    },
+    PmTableField {
+        name: "MCLK",
+        offset: 0x138,
+        data_type: FieldType::F32,
+        unit: "MHz",
+    },
+    PmTableField {
+        name: "CLDO_VDDP",
+        offset: 0x430,
+        data_type: FieldType::F32,
+        unit: "V",
+    },
+];
+
 /// Per-core field offsets for Zen 4 (stride: 4 bytes per core, up to 16 cores)
 /// From ryzen_smu_hwmon (verified on 7950X3D)
 #[allow(dead_code)] // ccd_temp_base reserved for CCD-level temperature parsing
@@ -347,6 +442,7 @@ pub fn get_field_map(version: u32) -> Option<&'static [PmTableField]> {
         0x240903 | 0x240802 | 0x240803 => Some(ZEN2_FIELDS),
         // Zen 4 (Raphael) — from ryzen_smu_hwmon
         0x480804 | 0x480805 | 0x480904 => Some(ZEN4_FIELDS),
+        0x540000..=0x540005 | 0x540100..=0x540108 => Some(ZEN4_RAPHAEL_FIELDS),
         // Zen 5 (Granite Ridge) — from ZenStates-Core
         0x620105 | 0x620205 | 0x621101 | 0x621102 | 0x621201 | 0x621202 => Some(ZEN5_FIELDS),
         _ => None,
@@ -384,6 +480,7 @@ pub fn version_generation(version: u32) -> &'static str {
     match version {
         0x240903 | 0x240802 | 0x240803 => "Zen 2/3",
         0x480804 | 0x480805 | 0x480904 => "Zen 4",
+        0x540000..=0x540005 | 0x540100..=0x540108 => "Zen 4",
         0x620105 | 0x620205 | 0x621101 | 0x621102 | 0x621201 | 0x621202 => "Zen 5",
         _ => "Unknown",
     }
@@ -423,6 +520,7 @@ pub fn parse_pm_table(pm_table: &PmTableData) -> CpuMetrics {
             "EDC Limit" => metrics.edc_limit_a = Some(value),
             "EDC Current" => metrics.edc_current_a = Some(value),
             "SVI2 Voltage" | "Vcore" | "VDD_MISC" => metrics.core_voltage_v = Some(value),
+            "VDD_MISC_RAIL" => metrics.vdd_misc_v = Some(value),
             "Core Power" => metrics.core_power_w = Some(value),
             "Package Power" => metrics.package_power_w = Some(value),
             "SoC Power" => metrics.soc_power_w = Some(value),

@@ -71,19 +71,19 @@ ScrollView {
                     spacing: 9
                     Text {
                         text: "BASELINE"
-                        color: "#98a5b4"
+                        color: "#b3c1d2"
                         font.pixelSize: 13
                         font.letterSpacing: 1.3
                     }
                     Text {
                         text: capturesScroll.viewState.baseline.loaded ? capturesScroll.dateText(capturesScroll.viewState.baseline.timestamp) : "No baseline captured"
-                        color: "#415b72"
+                        color: "#d6e0ec"
                         font.pixelSize: 22
                         font.weight: Font.DemiBold
                     }
                     Text {
                         text: capturesScroll.viewState.baseline.loaded ? "Preserved until you capture or open another baseline" : "Capture the current reading before starting your workload"
-                        color: "#8f9cab"
+                        color: "#b3c1d2"
                         font.pixelSize: 14
                     }
                 }
@@ -97,19 +97,19 @@ ScrollView {
                     spacing: 9
                     Text {
                         text: "CURRENT SAMPLE"
-                        color: "#98a5b4"
+                        color: "#b3c1d2"
                         font.pixelSize: 13
                         font.letterSpacing: 1.3
                     }
                     Text {
                         text: capturesScroll.dateText(capturesScroll.viewState.timestamp)
-                        color: "#415b72"
+                        color: "#d6e0ec"
                         font.pixelSize: 22
                         font.weight: Font.DemiBold
                     }
                     Text {
                         text: capturesScroll.viewState.baseline.loaded ? capturesScroll.viewState.differences.filter(row => row.changed).length + " changed / " + capturesScroll.viewState.differences.length + " compared fields" : "Includes memory registers, firmware settings and raw PM-table words"
-                        color: "#8f9cab"
+                        color: "#b3c1d2"
                         font.pixelSize: 14
                     }
                 }
@@ -148,7 +148,7 @@ ScrollView {
                     spacing: 12
                     Text {
                         text: "Field comparison"
-                        color: "#30485e"
+                        color: "#d6e0ec"
                         font.pixelSize: 20
                         font.weight: Font.DemiBold
                         Layout.fillWidth: true
@@ -177,21 +177,21 @@ ScrollView {
                     Layout.fillWidth: true
                     Text {
                         text: "FIELD"
-                        color: "#94a0b0"
+                        color: "#b3c1d2"
                         font.pixelSize: 13
                         font.letterSpacing: 1
                         Layout.fillWidth: true
                     }
                     Text {
                         text: "BASELINE"
-                        color: "#94a0b0"
+                        color: "#b3c1d2"
                         font.pixelSize: 13
                         font.letterSpacing: 1
                         Layout.preferredWidth: 190
                     }
                     Text {
                         text: "CURRENT"
-                        color: "#94a0b0"
+                        color: "#b3c1d2"
                         font.pixelSize: 13
                         font.letterSpacing: 1
                         Layout.preferredWidth: 190
@@ -222,7 +222,7 @@ ScrollView {
                                 spacing: 3
                                 Text {
                                     text: comparisonRow.modelData.name
-                                    color: "#516b81"
+                                    color: "#aebccd"
                                     font.pixelSize: 15
                                 }
                                 Text {
@@ -233,7 +233,7 @@ ScrollView {
                             }
                             Text {
                                 text: comparisonRow.modelData.before
-                                color: "#8b9aaa"
+                                color: "#aebccd"
                                 font.family: "monospace"
                                 font.pixelSize: 15
                                 Layout.preferredWidth: 190
@@ -241,7 +241,7 @@ ScrollView {
                             }
                             Text {
                                 text: comparisonRow.modelData.after
-                                color: comparisonRow.modelData.changed ? "#088674" : "#60778e"
+                                color: comparisonRow.modelData.changed ? "#088674" : "#aebccd"
                                 font.family: "monospace"
                                 font.pixelSize: 15
                                 font.weight: Font.Medium
@@ -254,7 +254,7 @@ ScrollView {
                         anchors.centerIn: parent
                         visible: capturesScroll.differences.length === 0
                         text: "No differences match this view."
-                        color: "#8a97a7"
+                        color: "#b3c1d2"
                         font.pixelSize: 17
                     }
                 }
@@ -265,7 +265,7 @@ ScrollView {
             Layout.leftMargin: 32
             Layout.rightMargin: 30
             text: "Raw words are compared only when PM-table version and size match. An unchanged timing table during CPU load is expected; a changed value does not establish its meaning."
-            color: "#91a0b0"
+            color: "#b3c1d2"
             font.pixelSize: 15
             wrapMode: Text.Wrap
         }

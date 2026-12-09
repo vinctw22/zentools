@@ -2,6 +2,8 @@
 use crate::{
     aod::{self, AodCapture},
     epp::{EppManager, EppProfile},
+    pmic,
+    spd,
     smu::{
         self, CpuCodename, CpuMetrics, cpufreq, driver,
         mem::{self, MemConfig, MemType},
@@ -24,7 +26,11 @@ pub struct Identity {
     pub model: String,
     pub codename: Option<CpuCodename>,
     pub board: String,
+    #[serde(default)]
+    pub board_vendor: String,
     pub bios: String,
+    #[serde(default)]
+    pub agesa: Option<String>,
     pub boot_id: String,
     pub topology: Option<driver::CpuTopology>,
 }
@@ -47,7 +53,9 @@ impl Identity {
             model: driver::read_cpu_model().unwrap_or_else(|| "Unknown CPU".into()),
             codename,
             board: read("/sys/class/dmi/id/board_name"),
+            board_vendor: read("/sys/class/dmi/id/board_vendor"),
             bios: read("/sys/class/dmi/id/bios_version"),
+            agesa: read_agesa(),
             boot_id: read("/proc/sys/kernel/random/boot_id"),
             topology: driver::read_cpu_topology(),
         }
@@ -70,6 +78,27 @@ impl Identity {
             _ => MemType::Unknown,
         }
     }
+}
+
+fn read_agesa() -> Option<String> {
+    let output = std::process::Command::new("journalctl")
+        .args(["-k", "-b", "--no-pager", "-o", "cat"])
+        .output()
+        .ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    let text = String::from_utf8_lossy(&output.stdout);
+    for line in text.lines() {
+        let Some(value) = line.strip_prefix("AGESA: ") else {
+            continue;
+        };
+        let value = value.strip_prefix("AGESA!V9 ").unwrap_or(value).trim();
+        if !value.is_empty() {
+            return Some(value.to_string());
+        }
+    }
+    None
 }
 
 /// Deliberately bounded fallback for known AMD family/model pairs; never guess a future layout.
@@ -119,6 +148,12 @@ pub struct Snapshot {
     pub candidates: Vec<Candidate>,
     pub pm_table_version: Option<u32>,
     pub pm_table: Option<smu::PmTableData>,
+    #[serde(default)]
+    pub pmic: Vec<pmic::PmicReading>,
+    #[serde(default)]
+    pub spd: Vec<spd::SpdModule>,
+    #[serde(default)]
+    pub memory_total_mb: Option<u64>,
 }
 
 pub fn now_ms() -> u64 {
@@ -412,6 +447,9 @@ impl Session {
     }
     pub fn sample(&mut self) -> Snapshot {
         let pm_table = driver::read_pm_table(true).ok();
+        let pmic = pmic::read_all();
+        let spd = spd::read_all();
+        let memory_total_mb = spd::installed_capacity_mb();
         let metrics = smu::read_metrics_with_pm(
             self.smn.as_ref(),
             self.rapl.as_mut(),
@@ -454,6 +492,9 @@ impl Session {
             candidates,
             pm_table_version,
             pm_table,
+            pmic,
+            spd,
+            memory_total_mb,
         }
     }
 }
@@ -551,7 +592,9 @@ mod tests {
                 model: "Test CPU".into(),
                 codename: Some(CpuCodename::GraniteRidge),
                 board: "Test board".into(),
+                board_vendor: "Test vendor".into(),
                 bios: "Test".into(),
+                agesa: None,
                 boot_id: "Test boot".into(),
                 topology: None,
             },
@@ -567,6 +610,9 @@ mod tests {
             candidates: Vec::new(),
             pm_table_version: None,
             pm_table: None,
+            pmic: Vec::new(),
+            spd: Vec::new(),
+            memory_total_mb: None,
         }
     }
     #[test]

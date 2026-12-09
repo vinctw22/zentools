@@ -4,7 +4,7 @@ import QtQuick
 Canvas {
     id: glyph
     property int symbol: 0
-    property color ink: "#9aaabd"
+    property color ink: "#aebccd"
     implicitWidth: 22
     implicitHeight: 22
     onInkChanged: requestPaint()

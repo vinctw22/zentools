@@ -21,7 +21,7 @@ Panel {
             Layout.fillWidth: true
             Text {
                 text: chart.title
-                color: "#243246"
+                color: "#e6edf5"
                 font.pixelSize: 18
                 font.weight: Font.DemiBold
                 Layout.fillWidth: true
@@ -48,12 +48,12 @@ Panel {
                     for (const sample of chart.samples)
                         if (sample[chart.field] !== null)
                             maximum = Math.max(maximum, sample[chart.field] * 1.15);
-                    ctx.fillStyle = "#9ca9b7";
+                    ctx.fillStyle = "#aebccd";
                     ctx.font = "13px sans-serif";
                     ctx.fillText(maximum.toFixed(0) + " " + chart.unit, 0, 11);
                     ctx.fillText("0", 0, height - 3);
                     ctx.lineWidth = 1;
-                    ctx.strokeStyle = "#edf1f5";
+                    ctx.strokeStyle = "#202a38";
                     for (let i = 0; i < 4; i++) {
                         ctx.beginPath();
                         ctx.moveTo(0, 4 + (height - 8) * i / 3);
@@ -87,7 +87,7 @@ Panel {
                 anchors.centerIn: parent
                 visible: !chart.available
                 text: "Waiting for this sensor"
-                color: "#8a97a7"
+                color: "#b3c1d2"
                 font.pixelSize: 17
             }
         }
@@ -95,7 +95,7 @@ Panel {
             Layout.fillWidth: true
             Text {
                 text: "UP TO 2 MINUTES"
-                color: "#8a97a7"
+                color: "#b3c1d2"
                 font.pixelSize: 13
                 font.letterSpacing: 1
             }
@@ -104,7 +104,7 @@ Panel {
             }
             Text {
                 text: "NOW"
-                color: "#8a97a7"
+                color: "#b3c1d2"
                 font.pixelSize: 13
                 font.letterSpacing: 1
             }

@@ -31,6 +31,7 @@ cli = ["dep:anyhow", "dep:clap", "dep:comfy-table", "dep:ctrlc", "dep:ratatui"]
 [dependencies]
 anyhow = { version = "1", optional = true }
 byteorder = "1"
+libc = "0.2"
 clap = { version = "4", features = ["derive"], optional = true }
 comfy-table = { version = "8", optional = true }
 ctrlc = { version = "3", optional = true }

@@ -21,7 +21,7 @@ Panel {
             Layout.fillWidth: true
             Text {
                 text: card.title
-                color: "#526278"
+                color: "#aebccd"
                 font.pixelSize: 17
                 font.weight: Font.Medium
                 Layout.fillWidth: true
@@ -37,14 +37,14 @@ Panel {
             spacing: 7
             Text {
                 text: card.reading.display
-                color: "#152235"
+                color: "#e6edf5"
                 font.pixelSize: 45
                 font.weight: Font.DemiBold
                 font.family: "Inter"
             }
             Text {
                 text: card.reading.value === null ? "" : card.reading.unit
-                color: "#708097"
+                color: "#aebccd"
                 font.pixelSize: 21
                 Layout.alignment: Qt.AlignBottom
                 Layout.bottomMargin: 4
@@ -55,7 +55,7 @@ Panel {
         }
         Text {
             text: card.reading.detail
-            color: "#7c8999"
+            color: "#aebccd"
             font.pixelSize: 14
             elide: Text.ElideRight
             Layout.fillWidth: true

@@ -69,7 +69,7 @@ impl State {
             "message":self.message,"messageError":self.message_error,
             "cpu":s.map(|s| s.identity.model.as_str()).unwrap_or("Connecting to your hardware…"),
             "codename":s.and_then(|s|s.identity.codename).map(|c| c.as_str()).unwrap_or("CPU identification unavailable"),
-            "board":s.map(|s|s.identity.board.as_str()).unwrap_or(""),"bios":s.map(|s|s.identity.bios.as_str()).unwrap_or(""),
+            "board":s.map(|s|s.identity.board.as_str()).unwrap_or(""),"boardVendor":s.map(|s|s.identity.board_vendor.as_str()).unwrap_or(""),"bios":s.map(|s|s.identity.bios.as_str()).unwrap_or(""),"agesa":s.and_then(|s|s.identity.agesa.as_deref()).unwrap_or(""),
             "physicalCores":s.and_then(|s|s.identity.topology.as_ref()).map(|t|t.physical_cores),
             "logicalCpus":s.and_then(|s|s.identity.topology.as_ref()).map(|t|t.logical_cpus),
             "timestamp":s.map(|s|s.timestamp_ms).unwrap_or(0),"memoryTimestamp":s.and_then(|s|s.memory_timestamp_ms),
@@ -80,9 +80,19 @@ impl State {
                 "frequency":metric(m.and_then(|m|m.peak_core_freq_mhz).map(|v|v/1000.0),"GHz","Peak sampled core clock"),
                 "usage":metric(s.and_then(|s|s.cpu_usage_pct),"%","Operating system CPU usage")
             },
-            "clocks":[{"name":"MCLK","value":display(m.and_then(|m|m.mclk_mhz),0),"unit":"MHz"},{"name":"UCLK","value":display(m.and_then(|m|m.uclk_mhz),0),"unit":"MHz"},{"name":"FCLK","value":display(m.and_then(|m|m.fclk_mhz),0),"unit":"MHz"},{"name":"Core voltage","value":display(m.and_then(|m|m.core_voltage_v),3),"unit":"V"},{"name":"SoC voltage","value":display(m.and_then(|m|m.soc_voltage_v),3),"unit":"V"}],
+            "clocks":[{"name":"MCLK","value":display(m.and_then(|m|m.mclk_mhz),0),"unit":"MHz"},{"name":"UCLK","value":display(m.and_then(|m|m.uclk_mhz),0),"unit":"MHz"},{"name":"FCLK","value":display(m.and_then(|m|m.fclk_mhz),0),"unit":"MHz"},{"name":"Core voltage","value":display(m.and_then(|m|m.core_voltage_v),3),"unit":"V"},{"name":"SoC voltage","value":display(m.and_then(|m|m.soc_voltage_v),3),"unit":"V"},{"name":"VDD MISC","value":display(m.and_then(|m|m.vdd_misc_v),3),"unit":"V"},{"name":"VDDP","value":display(m.and_then(|m|m.vddp_v),3),"unit":"V"}],
             "limits":[{"name":"PPT","value":display(m.and_then(|m|m.ppt_current_w),1),"limit":display(m.and_then(|m|m.ppt_limit_w),1),"unit":"W"},{"name":"TDC","value":display(m.and_then(|m|m.tdc_current_a),1),"limit":display(m.and_then(|m|m.tdc_limit_a),1),"unit":"A"},{"name":"EDC","value":display(m.and_then(|m|m.edc_current_a),1),"limit":display(m.and_then(|m|m.edc_limit_a),1),"unit":"A"}],
             "cores":cores,"channels":channels,"memoryError":s.and_then(|s|s.memory_error.as_ref()),
+            "pmic":s.map(|s|s.pmic.iter().map(|p|json!({
+                "address":format!("0x{:02X}",p.address),"slot":p.slot,
+                "vendor":format!("0x{:04X}",p.vendor_id),"revision":p.revision,
+                "vdd":p.vdd_v,"vddq":p.vddq_v,"vpp":p.vpp_v,
+                "swc":p.swc_v,"ldo18":p.ldo_1v8_v,"ldo10":p.ldo_1v0_v
+            })).collect::<Vec<_>>()).unwrap_or_default(),
+            "spd":s.map(|s|s.spd.iter().map(|m|json!({
+                "slot":m.slot,"manufacturer":m.manufacturer,"partNumber":m.part_number,"capacityMb":m.capacity_mb
+            })).collect::<Vec<_>>()).unwrap_or_default(),
+            "memoryCapacityMb":s.and_then(|s|s.memory_total_mb),
             "firmware":{"loaded":firmware.is_some(),"source":firmware.map(|f|f.source.as_str()).unwrap_or("No firmware capture imported"),"metadataMatches":firmware.is_some_and(|f|f.metadata_verified),"rows":fw_rows,"error":s.and_then(|s|s.firmware_error.as_ref())},
             "profiles":profiles,"activeProfile":profile,"eppAvailable":s.is_some_and(|s|!s.epp_profiles.is_empty()),"eppError":s.and_then(|s|s.epp_error.as_ref()),
             "baseline":{"loaded":self.baseline.is_some(),"timestamp":self.baseline.as_ref().map(|s|s.timestamp_ms),"cpu":self.baseline.as_ref().map(|s|s.identity.model.as_str())},
@@ -104,11 +114,11 @@ fn channel(
 ) -> Value {
     let t = &channel.timings;
     let fields = serde_json::to_value(t).unwrap_or_default();
-    let groups: Vec<_> = [
-        ("Primary", "tcl:tCL trcdrd:tRCDRD trcdwr:tRCDWR trp:tRP tras:tRAS trc:tRC"),
+    let mut groups: Vec<Value> = [
+        ("Primary", "tcl:tCL trcdrd:tRCDRD trcdwr:tRCDWR trp:tRP tras:tRAS trc:tRC trcpb:tRCpb trppb:tRPpb"),
         ("Secondary & refresh", "trrds:tRRDS trrdl:tRRDL tfaw:tFAW twtrs:tWTRS twtrl:tWTRL twr:tWR tcwl:tCWL trtp:tRTP trefi:tREFI trfc:tRFC trfc2:tRFC2 trfc4:tRFC4 trfcsb:tRFCsb"),
         ("Tertiary", "trdrdscl:tRDRDSCL twrwrscl:tWRWRSCL trdrdsc:tRDRDSC trdrdsd:tRDRDSD trdrddd:tRDRDDD twrwrsc:tWRWRSC twrwrsd:tWRWRSD twrwrdd:tWRWRDD trdwr:tRDWR twrrd:tWRRD"),
-        ("Additional subtimings", "trcpage:tRCPage tmod:tMOD tmodpda:tMODPDA tmrd:tMRD tmrdpda:tMRDPDA txs:tXS tdllk:tDLLK tstag:tSTAG tcke:tCKE tcpded:tCPDED txp:tXP tphywrd:tPHYWRD tphyrdl:tPHYRDL tphywrl:tPHYWRL trddataen:tRDDATAEN")
+        ("Additional subtimings", "trcpage:tRCPage tmod:tMOD tmodpda:tMODPDA tmrd:tMRD tmrdpda:tMRDPDA txs:tXS tdllk:tDLLK tstag:tSTAG tcke:tCKE tcpded:tCPDED txp:tXP tphywrd:tPHYWRD tphyrdl:tPHYRDL tphywrl:tPHYWRL trddataen:tRDDATAEN trrddlr:tRRDDLR tfawslr:tFAWSLR tfawdlr:tFAWDLR twrpre:tWRPRE trdpre:tRDPRE")
     ].iter().map(|(name,list)| {
         let rows: Vec<_> = list.split_whitespace().filter_map(|entry| {
             let (key,label) = entry.split_once(':')?;
@@ -116,13 +126,38 @@ fn channel(
             Some(json!({"name":label,"value":fields.get(key).and_then(Value::as_u64).map_or_else(|| "N/A".into(),|v|v.to_string())}))
         }).collect(); json!({"title":name,"rows":rows})
     }).collect();
+    let mclk = t.frequency_mhz / 2.0;
+    if mclk > 0.0
+        && let Some(secondary) = groups.get_mut(1)
+        && let Some(rows) = secondary.get_mut("rows").and_then(Value::as_array_mut)
+    {
+        if let Some(rfc) = t.trfc {
+            rows.push(json!({"name":"tRFC (ns)","value":format!("{:.1}", rfc as f64 * 1000.0 / mclk)}));
+        }
+        if let Some(rfcsb) = t.trfcsb {
+            rows.push(json!({"name":"tRFCsb (ns)","value":format!("{:.1}", rfcsb as f64 * 1000.0 / mclk)}));
+        }
+        rows.push(json!({"name":"tREFI (ns)","value":format!("{:.1}", t.trefi as f64 * 1000.0 / mclk)}));
+    }
+    if let Some(additional) = groups.get_mut(3)
+        && let Some(rows) = additional.get_mut("rows").and_then(Value::as_array_mut)
+    {
+        let mode = match t.refresh_mode {
+            Some(0) => "Normal",
+            Some(1) => "FGR",
+            Some(2) => "Mixed",
+            Some(3) => "Per-Bank Only",
+            _ => "N/A",
+        };
+        rows.push(json!({"name":"Refresh mode","value":mode}));
+    }
     let old = baseline.and_then(|s| s.memory.as_ref()).and_then(|m| {
         m.channels
             .iter()
             .find(|c| c.channel_id == channel.channel_id)
     });
     let registers: Vec<_> = channel.registers.iter().map(|(&address,&value)| json!({"address":format!("0x{:08X}",(channel.channel_id<<20)|address),"value":value.map_or_else(||"N/A".into(),|v|format!("0x{v:08X}")),"changed":old.is_some_and(|c|c.registers.get(&address).copied().flatten() != value)})).collect();
-    json!({"id":channel.channel_id,"label":format!("Channel {}",channel.channel_id),"type":kind,"speed":format!("{:.0}",t.frequency_mhz),"mclk":format!("{:.0}",t.frequency_mhz/2.0),"primaries":format!("{} / {} / {} / {}",t.tcl,t.trcdrd,t.trp,t.tras),"nitro":t.nitro.map_or_else(||"N/A".into(),|v|format!("{} / {} / {}",v[0],v[1],v[2])),"gdm":if t.gdm {"Enabled"} else {"Disabled"},"commandRate":if t.cmd2t {"2T"} else {"1T"},"powerDown":t.power_down.map_or("N/A",|v|if v {"Enabled"}else{"Disabled"}),"groups":groups,"registers":registers})
+    json!({"id":channel.channel_id,"label":format!("Channel {}",channel.channel_id),"type":kind,"speed":format!("{:.0}",t.frequency_mhz),"mclk":format!("{:.0}",t.frequency_mhz/2.0),"primaries":format!("{} / {} / {} / {}",t.tcl,t.trcdrd,t.trp,t.tras),"nitro":t.nitro.map_or_else(||"N/A".into(),|v|format!("{} / {} / {}",v[0],v[1],v[2])),"gdm":if t.gdm {"Enabled"} else {"Disabled"},"commandRate":if t.cmd2t {"2T"} else {"1T"},"powerDown":t.power_down.map_or("N/A",|v|if v {"Enabled"}else{"Disabled"}),"bgs":t.bgs.map_or("N/A",|v|if v {"Enabled"}else{"Disabled"}),"bgsAlt":t.bgs_alt.map_or("N/A",|v|if v {"Enabled"}else{"Disabled"}),"groups":groups,"registers":registers})
 }
 
 #[cfg(test)]

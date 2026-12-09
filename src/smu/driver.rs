@@ -123,6 +123,7 @@ fn is_version_supported(version: u32) -> bool {
         0x240903 | 0x240802 | 0x240803 |
         // Zen 4 (Raphael)
         0x480804 | 0x480805 | 0x480904 |
+        0x540000..=0x540005 | 0x540100..=0x540108 |
         // Zen 5 (Granite Ridge)
         0x620105 | 0x620205 | 0x621101 | 0x621102 | 0x621201 | 0x621202
     )

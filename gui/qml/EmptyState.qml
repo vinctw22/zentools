@@ -13,14 +13,14 @@ Panel {
         spacing: 12
         Text {
             text: empty.title
-            color: "#263448"
+            color: "#e6edf5"
             font.pixelSize: 22
             font.weight: Font.DemiBold
             Layout.alignment: Qt.AlignHCenter
         }
         Text {
             text: empty.description
-            color: "#718096"
+            color: "#b3c1d2"
             font.pixelSize: 17
             wrapMode: Text.WordWrap
             horizontalAlignment: Text.AlignHCenter

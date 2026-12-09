@@ -26,19 +26,19 @@ ScrollView {
                 Layout.fillWidth: true
                 Text {
                     text: "Energy performance preference"
-                    color: "#263a4e"
+                    color: "#d6e0ec"
                     font.pixelSize: 24
                     font.weight: Font.DemiBold
                 }
                 Text {
                     text: "Apply one preference to every CPU. Changes take effect immediately after Apply."
-                    color: "#8492a4"
+                    color: "#aebccd"
                     font.pixelSize: 15
                 }
             }
             Badge {
                 text: profilesScroll.viewState.eppAvailable ? profilesScroll.viewState.activeProfile === "mixed" ? "Mixed preferences" : "EPP available" : "EPP unavailable"
-                tone: profilesScroll.viewState.eppAvailable ? "#087f71" : "#8a97a7"
+                tone: profilesScroll.viewState.eppAvailable ? "#087f71" : "#b3c1d2"
             }
         }
         GridLayout {
@@ -55,9 +55,9 @@ ScrollView {
                     required property var modelData
                     Layout.fillWidth: true
                     implicitHeight: 186
-                    border.color: profilesScroll.selectedProfile === profileCard.modelData.level ? "#088674" : profileCard.modelData.active ? "#9cd4c4" : "#e2e8ef"
+                    border.color: profilesScroll.selectedProfile === profileCard.modelData.level ? "#088674" : profileCard.modelData.active ? "#9cd4c4" : "#2a3442"
                     border.width: profilesScroll.selectedProfile === profileCard.modelData.level ? 2 : 1
-                    color: profileHover.hovered || profilesScroll.selectedProfile === profileCard.modelData.level ? "#f6fbf9" : "white"
+                    color: profileHover.hovered || profilesScroll.selectedProfile === profileCard.modelData.level ? "#1c2634" : "#171e27"
                     HoverHandler {
                         id: profileHover
                     }
@@ -98,13 +98,13 @@ ScrollView {
                         }
                         Text {
                             text: profileCard.modelData.title
-                            color: "#2d4357"
+                            color: "#d6e0ec"
                             font.pixelSize: 22
                             font.weight: Font.DemiBold
                         }
                         Text {
                             text: profileCard.modelData.description
-                            color: "#8391a2"
+                            color: "#aebccd"
                             font.pixelSize: 15
                             wrapMode: Text.WordWrap
                             Layout.fillWidth: true
@@ -128,13 +128,13 @@ ScrollView {
                     spacing: 7
                     Text {
                         text: profilesScroll.selectedProfile < 0 ? "Choose a profile above" : profilesScroll.viewState.profiles[profilesScroll.selectedProfile].title
-                        color: "#324a60"
+                        color: "#d6e0ec"
                         font.pixelSize: 20
                         font.weight: Font.DemiBold
                     }
                     Text {
                         text: profilesScroll.viewState.demo ? "Preview mode · profile changes are disabled" : !profilesScroll.viewState.eppAvailable ? (profilesScroll.viewState.eppError || "The CPU driver does not expose EPP preferences.") : "Writes are verified on every CPU. A failed change attempts to restore the previous values."
-                        color: "#8a97a7"
+                        color: "#b3c1d2"
                         font.pixelSize: 14
                         wrapMode: Text.Wrap
                         Layout.fillWidth: true
@@ -153,7 +153,7 @@ ScrollView {
             Layout.leftMargin: 32
             Layout.rightMargin: 30
             text: "EPP controls CPU performance preference. Memory timings and firmware electrical settings are shown as read-only values. Other power-management tools may update EPP independently."
-            color: "#91a0b0"
+            color: "#b3c1d2"
             font.pixelSize: 15
             wrapMode: Text.Wrap
         }

@@ -14,7 +14,7 @@ Button {
     hoverEnabled: true
     contentItem: Text {
         text: button.text
-        color: !button.enabled ? "#9aa5b3" : button.primary ? "white" : "#263448"
+        color: !button.enabled ? "#b3c1d2" : button.primary ? "white" : "#e6edf5"
         font: button.font
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
@@ -22,8 +22,8 @@ Button {
     }
     background: Rectangle {
         radius: 8
-        color: !button.enabled ? "#e9edf2" : button.primary ? (button.down ? "#056254" : button.hovered ? "#087667" : "#088674") : (button.hovered ? "#e9eef3" : button.quiet ? "transparent" : "white")
-        border.color: button.primary || button.quiet ? "transparent" : "#d8e0e9"
+        color: !button.enabled ? "#202a38" : button.primary ? (button.down ? "#056254" : button.hovered ? "#087667" : "#088674") : (button.hovered ? "#2a3442" : button.quiet ? "transparent" : "#202a38")
+        border.color: button.primary || button.quiet ? "transparent" : "#2a3442"
         border.width: button.activeFocus ? 2 : 1
     }
     ToolTip.visible: hovered && ToolTip.text.length > 0

@@ -103,22 +103,42 @@ pub struct MemTimings {
     pub gdm: bool,
     /// Configured power-down enable; this is not current residency.
     pub power_down: Option<bool>,
+    /// Refresh mode: 0 Normal, 1 FGR, 2 Mixed, 3 Per-Bank Only.
+    pub refresh_mode: Option<u8>,
+    /// Bank group swap (raw UMC decode: disabled only when both masks are 0x87654321).
+    pub bgs: Option<bool>,
+    /// Bank group swap alt (register bits 10:4 nonzero).
+    pub bgs_alt: Option<bool>,
 
     // Primary timings
     pub tcl: u32,
     pub trcdrd: u32,
     pub trcdwr: u32,
     pub trp: u32,
+    #[serde(default)]
+    pub trppb: u32,
     pub tras: u32,
     pub trc: u32,
+    #[serde(default)]
+    pub trcpb: u32,
 
     // Secondary timings
     pub trrds: u32,
     pub trrdl: u32,
+    #[serde(default)]
+    pub trrddlr: u32,
     pub tfaw: u32,
+    #[serde(default)]
+    pub tfawslr: u32,
+    #[serde(default)]
+    pub tfawdlr: u32,
     pub twtrs: u32,
     pub twtrl: u32,
     pub twr: u32,
+    #[serde(default)]
+    pub twrpre: Option<u32>,
+    #[serde(default)]
+    pub trdpre: Option<u32>,
     pub tcwl: u32,
     pub trtp: u32,
 
@@ -225,8 +245,20 @@ pub fn read_mem_config(smn: &SmnReader, mem_type: MemType) -> Result<MemConfig, 
             continue;
         }
 
-        let (timings, registers) =
+        let (mut timings, registers) =
             read_channel_timings(|addr| smn.read_register(base | addr), mem_type)?;
+        let bgs0 = smn.read_register(0x50050).ok().filter(|v| *v != u32::MAX);
+        let bgs1 = smn.read_register(0x50058).ok().filter(|v| *v != u32::MAX);
+        timings.bgs = match (bgs0, bgs1) {
+            (Some(a), Some(b)) => Some(!(a == b && a == 0x87654321)),
+            _ => None,
+        };
+        let bgsa0 = smn.read_register(0x500D0).ok().filter(|v| *v != u32::MAX);
+        let bgsa1 = smn.read_register(0x500D4).ok().filter(|v| *v != u32::MAX);
+        timings.bgs_alt = match (bgsa0, bgsa1) {
+            (Some(a), Some(b)) => Some(((a >> 4) & 0x7F) != 0 || ((b >> 4) & 0x7F) != 0),
+            _ => None,
+        };
 
         channels.push(MemChannel {
             channel_id: ch,
@@ -378,6 +410,16 @@ fn read_channel_timings(
         cmd2t,
         gdm,
         power_down: pwr.map(|v| (v >> 28) & 1 != 0),
+        refresh_mode: pwr.map(|v| {
+            let fgr = (v >> 16) & 0x3;
+            let per_bank = (v >> 1) & 1;
+            match (per_bank != 0, fgr != 0) {
+                (false, false) => 0,
+                (false, true) => 1,
+                (true, true) => 2,
+                (true, false) => 3,
+            }
+        }),
 
         // Primary
         tcl: tim0 & 0x3F,
@@ -385,17 +427,24 @@ fn read_channel_timings(
         trcdwr: (tim0 >> 24) & 0x3F,
         tras: (tim0 >> 8) & 0x7F,
         trc: tim1 & 0xFF,
+        trcpb: (tim1 >> 8) & 0xFF,
         trp: (tim1 >> 16) & 0x3F,
+        trppb: (tim1 >> 24) & 0x3F,
 
         // Secondary
         trrds: tim2 & 0x1F,
         trrdl: (tim2 >> 8) & 0x1F,
+        trrddlr: (tim2 >> 16) & 0x1F,
         trtp: (tim2 >> 24) & 0x1F,
         tfaw: tim3 & if ddr5 { 0xFF } else { 0x7F },
+        tfawslr: (tim3 >> 18) & 0x3F,
+        tfawdlr: (tim3 >> 25) & 0x3F,
         tcwl: tim4 & 0x3F,
         twtrs: (tim4 >> 8) & 0x1F,
         twtrl: (tim4 >> 16) & 0x7F,
         twr: tim5 & if ddr5 { 0xFF } else { 0x7F },
+        twrpre: field(0x502A4, 8, 2),
+        trdpre: field(0x502A4, 0, 2),
 
         // Tertiary
         trdrddd: tim6 & 0xF,
@@ -443,6 +492,8 @@ fn read_channel_timings(
         } else {
             None
         },
+        bgs: None,
+        bgs_alt: None,
     };
     Ok((timings, registers))
 }

@@ -27,19 +27,49 @@ ScrollView {
                 spacing: 6
                 Text {
                     text: overviewScroll.viewState.cpu
-                    color: "#263448"
+                    color: "#e6edf5"
                     font.pixelSize: 22
                     font.weight: Font.DemiBold
                 }
                 Text {
                     text: overviewScroll.viewState.codename + "  ·  " + overviewScroll.viewState.source
-                    color: "#8090a3"
+                    color: "#aebccd"
+                    font.pixelSize: 14
+                }
+                Text {
+                    text: {
+                        var parts = [];
+                        if (overviewScroll.viewState.bios) parts.push("BIOS " + overviewScroll.viewState.bios);
+                        if (overviewScroll.viewState.agesa) parts.push("AGESA " + overviewScroll.viewState.agesa);
+                        return parts.join("  ·  ");
+                    }
+                    color: "#aebccd"
+                    font.pixelSize: 13
+                }
+                Text {
+                    text: {
+                        var board = overviewScroll.viewState.boardVendor + " " + overviewScroll.viewState.board;
+                        var total = overviewScroll.viewState.memoryCapacityMb;
+                        var memory = "";
+                        if (total) {
+                            var totalGb = (total / 1024).toFixed(0);
+                            var modules = overviewScroll.viewState.spd;
+                            if (modules && modules.length > 0 && modules[0].capacityMb) {
+                                var perGb = (modules[0].capacityMb / 1024).toFixed(0);
+                                memory = modules.length + " × " + perGb + " GB DDR5 · " + totalGb + " GB total";
+                            } else {
+                                memory = totalGb + " GB DDR5";
+                            }
+                        }
+                        return memory ? board + "  ·  " + memory : board;
+                    }
+                    color: "#b3c1d2"
                     font.pixelSize: 14
                 }
             }
             Text {
                 text: "Updated " + overviewScroll.timeText(overviewScroll.viewState.timestamp)
-                color: "#8a97a7"
+                color: "#b3c1d2"
                 font.pixelSize: 14
             }
         }
@@ -84,32 +114,6 @@ ScrollView {
             title: "More sensors are available with hardware access"
             description: "CPU clocks and usage work now. Authorize hardware access above to read temperature, package power and memory timings."
         }
-        GridLayout {
-            columns: 2
-            columnSpacing: 16
-            Layout.fillWidth: true
-            Layout.leftMargin: 30
-            Layout.rightMargin: 30
-            HistoryChart {
-                Layout.fillWidth: true
-                title: "Package power"
-                unit: "W"
-                samples: overviewScroll.viewState.history
-                field: "power"
-                latest: overviewScroll.viewState.metrics.power.value || 0
-                available: overviewScroll.viewState.metrics.power.value !== null
-            }
-            HistoryChart {
-                Layout.fillWidth: true
-                title: "CPU temperature"
-                unit: "°C"
-                samples: overviewScroll.viewState.history
-                field: "temperature"
-                accent: "#d29249"
-                latest: overviewScroll.viewState.metrics.temperature.value || 0
-                available: overviewScroll.viewState.metrics.temperature.value !== null
-            }
-        }
         Panel {
             Layout.fillWidth: true
             Layout.leftMargin: 30
@@ -128,12 +132,12 @@ ScrollView {
                         spacing: 7
                         Text {
                             text: dataDelegate1.modelData.name
-                            color: "#8491a3"
+                            color: "#aebccd"
                             font.pixelSize: 14
                         }
                         Text {
                             text: dataDelegate1.modelData.value + (dataDelegate1.modelData.value === "N/A" ? "" : " " + dataDelegate1.modelData.unit)
-                            color: "#324256"
+                            color: "#d6e0ec"
                             font.pixelSize: 20
                             font.weight: Font.DemiBold
                         }
@@ -142,6 +146,8 @@ ScrollView {
             }
         }
         Panel {
+            id: coresPanel
+            property bool collapsed: true
             Layout.fillWidth: true
             Layout.leftMargin: 30
             Layout.rightMargin: 30
@@ -153,21 +159,31 @@ ScrollView {
                 spacing: 18
                 RowLayout {
                     Layout.fillWidth: true
+                    TapHandler {
+                        cursorShape: Qt.PointingHandCursor
+                        onTapped: coresPanel.collapsed = !coresPanel.collapsed
+                    }
+                    Text {
+                        text: coresPanel.collapsed ? "▸" : "▾"
+                        color: "#b3c1d2"
+                        font.pixelSize: 16
+                    }
                     Text {
                         text: "Per-core telemetry"
-                        color: "#243246"
+                        color: "#e6edf5"
                         font.pixelSize: 20
                         font.weight: Font.DemiBold
                         Layout.fillWidth: true
                     }
                     Text {
-                        text: "SAMPLED CLOCKS · C0 ACTIVITY WHEN AVAILABLE"
-                        color: "#8b98a7"
+                        text: coresPanel.collapsed ? "CLICK TO EXPAND" : "SAMPLED CLOCKS · C0 ACTIVITY WHEN AVAILABLE"
+                        color: "#b3c1d2"
                         font.pixelSize: 11
                         font.letterSpacing: 1
                     }
                 }
                 GridLayout {
+                    visible: !coresPanel.collapsed
                     Layout.fillWidth: true
                     columns: 4
                     columnSpacing: 10
@@ -180,8 +196,8 @@ ScrollView {
                             Layout.fillWidth: true
                             implicitHeight: 79
                             radius: 8
-                            color: "#f6f8fb"
-                            border.color: "#edf0f4"
+                            color: "#1b2330"
+                            border.color: "#2a3442"
                             ColumnLayout {
                                 anchors.fill: parent
                                 anchors.margins: 12
@@ -190,20 +206,20 @@ ScrollView {
                                     Layout.fillWidth: true
                                     Text {
                                         text: "C" + coreTile.modelData.id.toString().padStart(2, "0")
-                                        color: "#8a98a9"
+                                        color: "#aebccd"
                                         font.pixelSize: 14
                                         Layout.fillWidth: true
                                     }
                                     Text {
                                         text: coreTile.modelData.clock + (coreTile.modelData.clock === "N/A" ? "" : " MHz")
-                                        color: "#2c4258"
+                                        color: "#d6e0ec"
                                         font.pixelSize: 17
                                         font.weight: Font.DemiBold
                                     }
                                 }
                                 Text {
                                     text: coreTile.modelData.temperature + " °C   /   " + coreTile.modelData.power + " W"
-                                    color: "#8a97a7"
+                                    color: "#b3c1d2"
                                     font.pixelSize: 13
                                 }
                                 Rectangle {
@@ -225,7 +241,7 @@ ScrollView {
                 Text {
                     visible: overviewScroll.viewState.cores.length === 0
                     text: "Per-core readings are not available on this system."
-                    color: "#8997a8"
+                    color: "#aebccd"
                     font.pixelSize: 17
                 }
             }
@@ -249,13 +265,13 @@ ScrollView {
                         RowLayout {
                             Text {
                                 text: dataDelegate3.modelData.name
-                                color: "#718096"
+                                color: "#b3c1d2"
                                 font.pixelSize: 15
                                 Layout.fillWidth: true
                             }
                             Text {
                                 text: dataDelegate3.modelData.value + " / " + dataDelegate3.modelData.limit + " " + dataDelegate3.modelData.unit
-                                color: "#52667c"
+                                color: "#aebccd"
                                 font.pixelSize: 15
                             }
                         }
@@ -263,7 +279,7 @@ ScrollView {
                             Layout.fillWidth: true
                             implicitHeight: 4
                             radius: 2
-                            color: "#edf1f5"
+                            color: "#202a38"
                             Rectangle {
                                 height: 4
                                 width: Number.isFinite(Number(dataDelegate3.modelData.value)) && Number(dataDelegate3.modelData.limit) > 0 ? parent.width * Math.min(1, Math.max(0, Number(dataDelegate3.modelData.value) / Number(dataDelegate3.modelData.limit))) : 0
@@ -273,7 +289,7 @@ ScrollView {
                         }
                         Text {
                             text: "Reported consumption / limit"
-                            color: "#9aa5b3"
+                            color: "#b3c1d2"
                             font.pixelSize: 13
                         }
                     }

@@ -13,14 +13,24 @@ ApplicationWindow {
     minimumHeight: 720
     visible: true
     title: "ZenTools · Ryzen workstation"
-    color: "#f3f5f8"
+    color: "#0f141b"
     font.family: "Inter"
     font.pixelSize: 17
     palette.highlight: "#088674"
-    palette.buttonText: "#263448"
-    palette.text: "#263448"
-    palette.windowText: "#263448"
-    palette.base: "white"
+    palette.buttonText: "#e6edf5"
+    palette.text: "#e6edf5"
+    palette.windowText: "#e6edf5"
+    palette.base: "#171e27"
+    palette.window: "#171e27"
+    palette.button: "#202a38"
+    palette.mid: "#2a3442"
+    palette.light: "#2a3442"
+    palette.dark: "#0c1117"
+    palette.alternateBase: "#1b2330"
+    palette.toolTipBase: "#171e27"
+    palette.toolTipText: "#e6edf5"
+    palette.placeholderText: "#b3c1d2"
+    palette.highlightedText: "#ffffff"
 
     Backend {
         id: backendBridge
@@ -109,7 +119,7 @@ ApplicationWindow {
                 }
                 Text {
                     text: "WORKSPACE"
-                    color: "#65788e"
+                    color: "#aebccd"
                     font.pixelSize: 13
                     font.weight: Font.DemiBold
                     font.letterSpacing: 1.8
@@ -172,7 +182,7 @@ ApplicationWindow {
                         spacing: 8
                         Text {
                             text: "YOUR PROCESSOR"
-                            color: "#7890a9"
+                            color: "#aebccd"
                             font.pixelSize: 13
                             font.letterSpacing: 1.2
                         }
@@ -203,7 +213,7 @@ ApplicationWindow {
                     }
                     Text {
                         text: window.state.demo ? "PREVIEW MODE" : "LOCAL WORKSTATION"
-                        color: "#768ba2"
+                        color: "#aebccd"
                         font.pixelSize: 11
                         font.letterSpacing: 1.3
                     }
@@ -212,7 +222,7 @@ ApplicationWindow {
                     }
                     Text {
                         text: "0.3"
-                        color: "#60768e"
+                        color: "#aebccd"
                         font.pixelSize: 13
                     }
                 }
@@ -225,12 +235,12 @@ ApplicationWindow {
             Rectangle {
                 Layout.fillWidth: true
                 implicitHeight: 104
-                color: "#ffffff"
+                color: "#171e27"
                 Rectangle {
                     anchors.bottom: parent.bottom
                     width: parent.width
                     height: 1
-                    color: "#e2e8ef"
+                    color: "#2a3442"
                 }
                 RowLayout {
                     anchors.fill: parent
@@ -242,20 +252,20 @@ ApplicationWindow {
                         spacing: 7
                         Text {
                             text: window.titles[window.page]
-                            color: "#17263a"
+                            color: "#e6edf5"
                             font.pixelSize: 34
                             font.weight: Font.DemiBold
                             font.letterSpacing: -0.7
                         }
                         Text {
                             text: window.subtitles[window.page]
-                            color: "#7b899b"
+                            color: "#aebccd"
                             font.pixelSize: 15
                         }
                     }
                     Badge {
                         text: window.state.paused ? "Paused" : window.stale ? "Stale" : window.state.ready ? (window.state.demo ? "Preview · 1s" : "Live · 1s") : "Connecting"
-                        tone: window.stale ? "#b56d21" : window.state.paused ? "#6e7c8f" : "#087f71"
+                        tone: window.stale ? "#b56d21" : window.state.paused ? "#aebccd" : "#087f71"
                     }
                     ActionButton {
                         text: window.state.paused ? "Resume" : "Pause"
@@ -276,13 +286,13 @@ ApplicationWindow {
                 Layout.fillWidth: true
                 visible: window.state.demo || window.stale
                 implicitHeight: 38
-                color: "#fff4df"
+                color: "#2b2412"
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     anchors.left: parent.left
                     anchors.leftMargin: 30
                     text: window.state.demo ? "Preview · Telemetry is simulated. Memory uses the recorded DDR5-6000 fixture. Hardware changes are disabled." : "The last sample is over 5 seconds old. Check the hardware connection or refresh."
-                    color: "#94601f"
+                    color: "#e8c07a"
                     font.pixelSize: 15
                 }
             }
@@ -290,7 +300,7 @@ ApplicationWindow {
                 Layout.fillWidth: true
                 visible: messageText.text.length > 0
                 implicitHeight: messageText.implicitHeight + 20
-                color: window.state.messageError ? "#fcecea" : "#e8f4ef"
+                color: window.state.messageError ? "#2e1a1a" : "#16302a"
                 Text {
                     id: messageText
                     anchors.fill: parent
@@ -299,7 +309,7 @@ ApplicationWindow {
                     anchors.topMargin: 10
                     anchors.bottomMargin: 10
                     text: window.state.message
-                    color: window.state.messageError ? "#a1493b" : "#287562"
+                    color: window.state.messageError ? "#f0a9a2" : "#7fd8c0"
                     font.pixelSize: 15
                     wrapMode: Text.WordWrap
                 }

@@ -17,6 +17,8 @@ ScrollView {
     property bool showAllFirmware: false
     property bool showCandidates: false
     readonly property var channel: viewState.channels.length > channelSelection ? viewState.channels[channelSelection] : null
+    readonly property var pmic: (viewState.pmic && viewState.pmic.length > channelSelection) ? viewState.pmic[channelSelection] : null
+    readonly property var spd: (viewState.spd && viewState.spd.length > channelSelection) ? viewState.spd[channelSelection] : null
     signal importRequested
     clip: true
     contentWidth: availableWidth
@@ -39,7 +41,7 @@ ScrollView {
             }
             Text {
                 text: memoryScroll.viewState.memoryTimestamp ? "Read at " + memoryScroll.timeText(memoryScroll.viewState.memoryTimestamp) : "No memory capture"
-                color: "#8997a7"
+                color: "#aebccd"
                 font.pixelSize: 15
                 Layout.fillWidth: true
             }
@@ -66,45 +68,55 @@ ScrollView {
             Layout.fillWidth: true
             Layout.leftMargin: 30
             Layout.rightMargin: 30
-            implicitHeight: 155
+            implicitHeight: headerColumn.implicitHeight + 44
             ColumnLayout {
+                id: headerColumn
                 anchors.fill: parent
                 anchors.margins: 22
                 spacing: 20
                 RowLayout {
                     spacing: 12
                     Layout.fillWidth: true
-                    Badge {
+                    Text {
                         text: memoryScroll.channel ? memoryScroll.channel.type : ""
+                        color: "#80e5c7"
+                        font.pixelSize: 18
+                        font.weight: Font.DemiBold
                     }
                     Text {
                         text: memoryScroll.channel ? memoryScroll.channel.speed : "N/A"
-                        color: "#1d3144"
-                        font.pixelSize: 42
+                        color: "#e6edf5"
+                        font.pixelSize: 18
                         font.weight: Font.DemiBold
                     }
                     Text {
                         text: "MT/s"
-                        color: "#8796a6"
+                        color: "#aebccd"
                         font.pixelSize: 18
                     }
-                    Item {
-                        Layout.fillWidth: true
+                    Text {
+                        text: memoryScroll.spd && memoryScroll.spd.capacityMb ? (memoryScroll.spd.capacityMb / 1024).toFixed(0) + " GB" : ""
+                        color: "#aebccd"
+                        font.pixelSize: 18
                     }
-                    ColumnLayout {
-                        spacing: 4
+                    RowLayout {
+                        spacing: 8
+                        Layout.leftMargin: 18
                         Text {
-                            text: "PRIMARY TIMINGS"
-                            color: "#8b98a7"
+                            text: "MODULE"
+                            color: "#b3c1d2"
                             font.pixelSize: 13
                             font.letterSpacing: 1.2
                         }
                         Text {
-                            text: memoryScroll.channel ? memoryScroll.channel.primaries : "N/A"
-                            color: "#30445a"
-                            font.pixelSize: 29
+                            text: memoryScroll.spd ? memoryScroll.spd.manufacturer + " " + memoryScroll.spd.partNumber : "N/A"
+                            color: "#d6e0ec"
+                            font.pixelSize: 17
                             font.weight: Font.DemiBold
                         }
+                    }
+                    Item {
+                        Layout.fillWidth: true
                     }
                 }
                 RowLayout {
@@ -140,88 +152,112 @@ ScrollView {
                             Layout.fillWidth: true
                             Text {
                                 text: dataDelegate4.modelData.name
-                                color: "#8b98a7"
+                                color: "#b3c1d2"
                                 font.pixelSize: 14
                             }
                             Text {
                                 text: dataDelegate4.modelData.value
-                                color: "#3c5267"
+                                color: "#d6e0ec"
                                 font.pixelSize: 15
                                 font.weight: Font.DemiBold
                             }
                         }
                     }
                 }
-            }
-        }
-        GridLayout {
-            visible: memoryScroll.channel !== null
-            Layout.fillWidth: true
-            Layout.leftMargin: 30
-            Layout.rightMargin: 30
-            columns: 2
-            columnSpacing: 16
-            rowSpacing: 16
-            Repeater {
-                model: memoryScroll.channel ? memoryScroll.channel.groups : []
-                delegate: Panel {
-                    id: timingGroup
-                    required property var modelData
+                RowLayout {
                     Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    implicitHeight: timingColumn.implicitHeight + 38
-                    ColumnLayout {
-                        id: timingColumn
-                        anchors.top: parent.top
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.margins: 20
-                        spacing: 0
-                        RowLayout {
-                            Layout.fillWidth: true
-                            Layout.bottomMargin: 12
+                    spacing: 28
+                    visible: memoryScroll.pmic !== null
+                    Text {
+                        text: "DIMM PMIC"
+                        color: "#aebccd"
+                        font.pixelSize: 12
+                        font.letterSpacing: 1.2
+                    }
+                    Repeater {
+                        model: memoryScroll.pmic ? [
+                            { name: "VDD", value: memoryScroll.pmic.vdd },
+                            { name: "VDDQ", value: memoryScroll.pmic.vddq },
+                            { name: "VPP", value: memoryScroll.pmic.vpp }
+                        ] : []
+                        delegate: RowLayout {
+                            required property var modelData
+                            spacing: 8
                             Text {
-                                text: timingGroup.modelData.title
-                                color: "#263a4e"
-                                font.pixelSize: 18
-                                font.weight: Font.DemiBold
-                                Layout.fillWidth: true
-                            }
-                            Text {
-                                text: "CYCLES"
-                                color: "#98a3b0"
-                                font.pixelSize: 11
+                                text: modelData.name
+                                color: "#b3c1d2"
+                                font.pixelSize: 13
                                 font.letterSpacing: 1
                             }
+                            Text {
+                                text: modelData.value !== null && modelData.value !== undefined ? modelData.value.toFixed(3) + " V" : "N/A"
+                                color: "#e6edf5"
+                                font.pixelSize: 17
+                                font.weight: Font.DemiBold
+                            }
                         }
-                        Repeater {
-                            model: timingGroup.modelData.rows
-                            delegate: Item {
-                                id: dataDelegate6
-                                required property var modelData
+                    }
+                    Item { Layout.fillWidth: true }
+                }
+            }
+        }
+        RowLayout {
+            visible: memoryScroll.channel !== null
+            Layout.fillWidth: true
+            Layout.leftMargin: 20
+            Layout.rightMargin: 20
+            spacing: 14
+            Repeater {
+                model: memoryScroll.channel ? memoryScroll.channel.groups : []
+                delegate: ColumnLayout {
+                    id: timingColumnWrapper
+                    required property var modelData
+                    required property int index
+                    Layout.fillWidth: true
+                    Layout.alignment: Qt.AlignTop
+                    spacing: 16
+                    TimingCard {
+                        Layout.fillWidth: true
+                        modelData: timingColumnWrapper.modelData
+                    }
+                    Panel {
+                        visible: timingColumnWrapper.index === 0 && memoryScroll.channel !== null
+                        Layout.fillWidth: true
+                        implicitHeight: 78
+                        ColumnLayout {
+                            anchors.fill: parent
+                            anchors.margins: 14
+                            spacing: 6
+                            RowLayout {
                                 Layout.fillWidth: true
-                                implicitHeight: 30
-                                Rectangle {
-                                    anchors.bottom: parent.bottom
-                                    width: parent.width
-                                    height: 1
-                                    color: "#f1f4f7"
+                                Text {
+                                    text: "BGS"
+                                    color: "#b3c1d2"
+                                    font.pixelSize: 13
+                                    font.letterSpacing: 1
+                                    Layout.fillWidth: true
                                 }
                                 Text {
-                                    anchors.left: parent.left
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: dataDelegate6.modelData.name
-                                    color: "#718096"
+                                    text: memoryScroll.channel ? memoryScroll.channel.bgs : "N/A"
+                                    color: "#e6edf5"
                                     font.pixelSize: 15
+                                    font.weight: Font.DemiBold
+                                }
+                            }
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Text {
+                                    text: "BGS ALT"
+                                    color: "#b3c1d2"
+                                    font.pixelSize: 13
+                                    font.letterSpacing: 1
+                                    Layout.fillWidth: true
                                 }
                                 Text {
-                                    anchors.right: parent.right
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: dataDelegate6.modelData.value
-                                    color: dataDelegate6.modelData.value === "N/A" ? "#a2adba" : "#2d4359"
-                                    font.family: "monospace"
-                                    font.pixelSize: 17
-                                    font.weight: Font.Medium
+                                    text: memoryScroll.channel ? memoryScroll.channel.bgsAlt : "N/A"
+                                    color: "#e6edf5"
+                                    font.pixelSize: 15
+                                    font.weight: Font.DemiBold
                                 }
                             }
                         }
@@ -245,7 +281,7 @@ ScrollView {
                     Layout.fillWidth: true
                     Text {
                         text: "Firmware settings"
-                        color: "#263a4e"
+                        color: "#d6e0ec"
                         font.pixelSize: 20
                         font.weight: Font.DemiBold
                         Layout.fillWidth: true
@@ -257,7 +293,7 @@ ScrollView {
                 }
                 Text {
                     text: memoryScroll.viewState.firmware.loaded ? memoryScroll.viewState.firmware.source : "Import the aod-getters.txt file produced by the audited AOD probe to see electrical settings."
-                    color: "#8a97a7"
+                    color: "#b3c1d2"
                     font.pixelSize: 15
                     wrapMode: Text.Wrap
                     Layout.fillWidth: true
@@ -273,7 +309,7 @@ ScrollView {
                 Text {
                     visible: memoryScroll.viewState.firmware.loaded
                     text: memoryScroll.viewState.firmware.metadataMatches ? "Board / BIOS / AML metadata matches the audited profile." : "No matching board / BIOS / AML metadata was supplied with this historical capture."
-                    color: "#8a97a7"
+                    color: "#b3c1d2"
                     font.pixelSize: 14
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
@@ -292,7 +328,7 @@ ScrollView {
                         required property var modelData
                         Layout.fillWidth: true
                         implicitHeight: 37
-                        color: "#f8fafc"
+                        color: "#1b2330"
                         radius: 5
                         RowLayout {
                             anchors.fill: parent
@@ -301,7 +337,7 @@ ScrollView {
                             spacing: 12
                             Text {
                                 text: fwRow.modelData.name
-                                color: "#6c7f93"
+                                color: "#aebccd"
                                 font.pixelSize: 15
                                 Layout.fillWidth: true
                                 Layout.preferredWidth: 220
@@ -309,20 +345,20 @@ ScrollView {
                             }
                             Text {
                                 text: fwRow.modelData.value
-                                color: "#344e64"
+                                color: "#d6e0ec"
                                 font.pixelSize: 15
                                 Layout.preferredWidth: 250
                             }
                             Text {
                                 text: "raw " + fwRow.modelData.raw
-                                color: "#8f9eaf"
+                                color: "#aebccd"
                                 font.pixelSize: 14
                                 font.family: "monospace"
                                 Layout.preferredWidth: 80
                             }
                             Text {
                                 text: fwRow.modelData.id
-                                color: "#9eabb9"
+                                color: "#aebccd"
                                 font.pixelSize: 14
                                 font.family: "monospace"
                             }
@@ -369,14 +405,14 @@ ScrollView {
                             text: dataDelegate8.modelData.address
                             font.family: "monospace"
                             font.pixelSize: 15
-                            color: "#8a97a7"
+                            color: "#b3c1d2"
                             Layout.fillWidth: true
                         }
                         Text {
                             text: dataDelegate8.modelData.value
                             font.family: "monospace"
                             font.pixelSize: 15
-                            color: dataDelegate8.modelData.changed ? "#b37d30" : "#3f566d"
+                            color: dataDelegate8.modelData.changed ? "#b37d30" : "#d6e0ec"
                         }
                     }
                 }
@@ -403,7 +439,7 @@ ScrollView {
                 spacing: 12
                 Text {
                     text: "Research observations"
-                    color: "#3f566d"
+                    color: "#d6e0ec"
                     font.pixelSize: 20
                     font.weight: Font.DemiBold
                 }
@@ -417,7 +453,7 @@ ScrollView {
                 Text {
                     visible: memoryScroll.viewState.candidates.length === 0
                     text: "No matching PM-table capture is available."
-                    color: "#8a97a7"
+                    color: "#b3c1d2"
                     font.pixelSize: 17
                 }
                 Repeater {
@@ -428,18 +464,18 @@ ScrollView {
                         Layout.fillWidth: true
                         Text {
                             text: dataDelegate9.modelData.offset
-                            color: "#8a97a7"
+                            color: "#b3c1d2"
                             font.family: "monospace"
                             Layout.preferredWidth: 80
                         }
                         Text {
                             text: dataDelegate9.modelData.label
-                            color: "#718096"
+                            color: "#b3c1d2"
                             Layout.fillWidth: true
                         }
                         Text {
                             text: dataDelegate9.modelData.value
-                            color: "#3f566d"
+                            color: "#d6e0ec"
                             font.family: "monospace"
                         }
                     }
@@ -450,4 +486,66 @@ ScrollView {
             implicitHeight: 12
         }
     }
+    component TimingCard: Panel {
+        id: timingGroup
+        required property var modelData
+        implicitHeight: timingColumn.implicitHeight + 28
+        ColumnLayout {
+            id: timingColumn
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.margins: 14
+            spacing: 0
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.bottomMargin: 12
+                Text {
+                    text: timingGroup.modelData ? timingGroup.modelData.title : ""
+                    color: "#d6e0ec"
+                    font.pixelSize: 15
+                    font.weight: Font.DemiBold
+                    Layout.fillWidth: true
+                }
+                Text {
+                    text: "CYCLES"
+                    color: "#aebccd"
+                    font.pixelSize: 10
+                    font.letterSpacing: 1
+                }
+            }
+            Repeater {
+                model: timingGroup.modelData ? timingGroup.modelData.rows : []
+                delegate: Item {
+                    id: dataDelegate6
+                    required property var modelData
+                    Layout.fillWidth: true
+                    implicitHeight: 26
+                    Rectangle {
+                        anchors.bottom: parent.bottom
+                        width: parent.width
+                        height: 1
+                        color: "#2a3442"
+                    }
+                    Text {
+                        anchors.left: parent.left
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: dataDelegate6.modelData.name
+                        color: "#b3c1d2"
+                        font.pixelSize: 13
+                    }
+                    Text {
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: dataDelegate6.modelData.value
+                        color: dataDelegate6.modelData.value === "N/A" ? "#aebccd" : "#e6edf5"
+                        font.family: "monospace"
+                        font.pixelSize: 15
+                        font.weight: Font.Medium
+                    }
+                }
+            }
+        }
+    }
+
 }

@@ -87,7 +87,9 @@ pub fn snapshot(tick: u64) -> Snapshot {
             model: "AMD Ryzen 9 9950X 16-Core Processor".into(),
             codename: Some(CpuCodename::GraniteRidge),
             board: "MPG X870E CARBON WIFI (MS-7E49)".into(),
+            board_vendor: "MSI".into(),
             bios: "1.AA3".into(),
+            agesa: Some("ComboAm5PI 1.2.0.3d".into()),
             boot_id: "preview".into(),
             topology: Some(CpuTopology {
                 logical_cpus: 32,
@@ -118,5 +120,8 @@ pub fn snapshot(tick: u64) -> Snapshot {
         candidates: Vec::new(),
         pm_table_version: None,
         pm_table: None,
+        pmic: Vec::new(),
+        spd: Vec::new(),
+        memory_total_mb: Some(131072),
     }
 }

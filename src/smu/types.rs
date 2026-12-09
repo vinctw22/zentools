@@ -291,9 +291,14 @@ impl FromStr for SmuVersion {
         let version_part = s.strip_prefix("SMU v").unwrap_or(s);
 
         let parts: Vec<&str> = version_part.split('.').collect();
-        if parts.len() != 3 {
-            return Err(format!("Invalid SMU version format: {}", s));
-        }
+        // ryzen_smu prints four components when the SMU version has a
+        // leading prefix (Raphael reports e.g. 4.84.4.0). The firmware
+        // version is the final three components in that form.
+        let parts: &[&str] = match parts.len() {
+            3 => &parts,
+            4 => &parts[1..],
+            _ => return Err(format!("Invalid SMU version format: {}", s)),
+        };
 
         Ok(Self {
             major: parts[0]
@@ -435,6 +440,7 @@ pub struct CpuMetrics {
     // Additional voltages
     pub vddp_v: Option<f64>,
     pub vddg_v: Option<f64>,
+    pub vdd_misc_v: Option<f64>,
 
     // Derived
     pub peak_core_freq_mhz: Option<f64>,
@@ -470,6 +476,7 @@ impl Default for CpuMetrics {
             mclk_mhz: None,
             vddp_v: None,
             vddg_v: None,
+            vdd_misc_v: None,
             peak_core_freq_mhz: None,
             avg_core_voltage_v: None,
             soc_temp_c: None,
@@ -780,7 +787,13 @@ mod tests {
 
     #[test]
     fn test_smu_version_parse_invalid_too_many_parts() {
-        assert!("1.2.3.4".parse::<SmuVersion>().is_err());
+        assert!("1.2.3.4.5".parse::<SmuVersion>().is_err());
+    }
+
+    #[test]
+    fn test_smu_version_parse_raphael_prefix() {
+        let version: SmuVersion = "4.84.4.0".parse().expect("four-part version");
+        assert_eq!((version.major, version.minor, version.patch), (84, 4, 0));
     }
 
     #[test]

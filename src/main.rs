@@ -69,6 +69,10 @@ enum Commands {
         #[arg(short, long)]
         raw: bool,
     },
+    /// Show DDR5 DIMM PMIC voltages (VDD/VDDQ/VPP)
+    Pmic,
+    /// Show DDR5 DIMM SPD manufacturer and part number
+    Spd,
 }
 
 #[derive(Subcommand, Debug)]
@@ -192,6 +196,8 @@ fn run() -> Result<()> {
         Some(Commands::Epp { command }) => cmd::epp::handle_command(command),
         Some(Commands::Smu { command }) => cmd::smu::handle_command(command),
         Some(Commands::Mem { raw }) => cmd::mem::handle(raw),
+        Some(Commands::Pmic) => Ok(cmd::pmic::handle()),
+        Some(Commands::Spd) => Ok(cmd::spd::handle()),
         None => {
             Cli::command().print_help()?;
             Ok(())
