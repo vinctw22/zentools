@@ -40,6 +40,15 @@ ScrollView {
     function spdColor(source) {
         return source === "JEDEC" ? "#80e5c7" : (source === "XMP" ? "#6484bf" : "#d29249");
     }
+    function spdSourceCrc(profiles) {
+        if (!profiles || profiles.length === 0) return "—";
+        var bad = false;
+        for (var i = 0; i < profiles.length; i++) {
+            if (profiles[i].checksumOk === false) bad = true;
+            if (profiles[i].checksumOk === null || profiles[i].checksumOk === undefined) return "CRC —";
+        }
+        return bad ? "CRC BAD" : "CRC OK";
+    }
     signal importRequested
     clip: true
     contentWidth: availableWidth
@@ -298,7 +307,7 @@ ScrollView {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.margins: 20
-                spacing: 6
+                spacing: 12
                 RowLayout {
                     Layout.fillWidth: true
                     Text {
@@ -315,103 +324,158 @@ ScrollView {
                         font.letterSpacing: 1
                     }
                 }
-                RowLayout {
-                    Layout.fillWidth: true
-                    Layout.topMargin: 4
-                    spacing: 8
-                    Text { text: "SOURCE"; Layout.preferredWidth: 75; color: "#aebccd"; font.pixelSize: 10; font.letterSpacing: 1 }
-                    Text { text: "PROFILE"; Layout.preferredWidth: 125; color: "#aebccd"; font.pixelSize: 10; font.letterSpacing: 1 }
-                    Text { text: "SPEED"; Layout.preferredWidth: 70; color: "#aebccd"; font.pixelSize: 10; font.letterSpacing: 1 }
-                    Text { text: "CL"; Layout.preferredWidth: 40; color: "#aebccd"; font.pixelSize: 10; font.letterSpacing: 1 }
-                    Text { text: "VDD / VDDQ / VPP"; Layout.preferredWidth: 210; color: "#aebccd"; font.pixelSize: 10; font.letterSpacing: 1 }
-                    Text { text: "tAA"; Layout.preferredWidth: 65; color: "#aebccd"; font.pixelSize: 10; font.letterSpacing: 1 }
-                    Text { text: "tRCD"; Layout.preferredWidth: 65; color: "#aebccd"; font.pixelSize: 10; font.letterSpacing: 1 }
-                    Text { text: "tRP"; Layout.preferredWidth: 60; color: "#aebccd"; font.pixelSize: 10; font.letterSpacing: 1 }
-                    Text { text: "tRAS"; Layout.preferredWidth: 65; color: "#aebccd"; font.pixelSize: 10; font.letterSpacing: 1 }
-                    Text { text: "tRC"; Layout.preferredWidth: 60; color: "#aebccd"; font.pixelSize: 10; font.letterSpacing: 1 }
-                    Text { text: "tRFC1"; Layout.preferredWidth: 80; color: "#aebccd"; font.pixelSize: 10; font.letterSpacing: 1 }
-                    Text { text: "CRC"; Layout.preferredWidth: 40; color: "#aebccd"; font.pixelSize: 10; font.letterSpacing: 1 }
-                }
                 Repeater {
-                    model: memoryScroll.spdProfiles
-                    delegate: ColumnLayout {
+                    model: [
+                        {
+                            title: "JEDEC",
+                            color: "#80e5c7",
+                            profiles: memoryScroll.spd && memoryScroll.spd.jedec ? [memoryScroll.spd.jedec] : []
+                        },
+                        {
+                            title: "XMP 3.0",
+                            color: "#6484bf",
+                            profiles: memoryScroll.spd ? memoryScroll.spd.xmp : []
+                        },
+                        {
+                            title: "EXPO",
+                            color: "#d29249",
+                            profiles: memoryScroll.spd ? memoryScroll.spd.expo : []
+                        }
+                    ]
+                    delegate: Rectangle {
+                        id: sourceCard
                         required property var modelData
+                        visible: modelData.profiles.length > 0
                         Layout.fillWidth: true
-                        spacing: 1
-                        RowLayout {
-                            Layout.fillWidth: true
+                        implicitHeight: sourceColumn.implicitHeight + 24
+                        radius: 8
+                        color: "#1b2330"
+                        border.color: "#2a3442"
+                        ColumnLayout {
+                            id: sourceColumn
+                            anchors.fill: parent
+                            anchors.margins: 12
                             spacing: 8
-                            Text {
-                                text: modelData.source + (modelData.enabled ? "" : " (off)")
-                                Layout.preferredWidth: 75
-                                color: memoryScroll.spdColor(modelData.source)
-                                font.pixelSize: 12
-                                font.weight: Font.DemiBold
-                                elide: Text.ElideRight
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Text {
+                                    text: sourceCard.modelData.title
+                                    color: sourceCard.modelData.color
+                                    font.pixelSize: 14
+                                    font.weight: Font.DemiBold
+                                    Layout.fillWidth: true
+                                }
+                                Text {
+                                    text: memoryScroll.spdSourceCrc(sourceCard.modelData.profiles)
+                                    color: "#aebccd"
+                                    font.pixelSize: 11
+                                    font.letterSpacing: 1
+                                }
                             }
-                            Text {
-                                text: modelData.name
-                                Layout.preferredWidth: 125
-                                color: "#d6e0ec"
-                                font.pixelSize: 12
-                                elide: Text.ElideRight
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 18
+                                Repeater {
+                                    model: sourceCard.modelData.profiles
+                                    delegate: ColumnLayout {
+                                        id: profileBlock
+                                        required property var modelData
+                                        property bool expanded: false
+                                        Layout.fillWidth: true
+                                        spacing: 4
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            Text {
+                                                text: modelData.source === "JEDEC" ? "Baseline" : modelData.name
+                                                color: "#d6e0ec"
+                                                font.pixelSize: 13
+                                                font.weight: Font.DemiBold
+                                                Layout.fillWidth: true
+                                                elide: Text.ElideRight
+                                            }
+                                            Text {
+                                                text: (modelData.enabled ? "Enabled" : "Disabled") + " · " + memoryScroll.spdCrc(modelData.checksumOk)
+                                                color: modelData.checksumOk === false ? "#e0a0a0" : (modelData.enabled ? "#65bea7" : "#aebccd")
+                                                font.pixelSize: 10
+                                                font.letterSpacing: 1
+                                            }
+                                        }
+                                        Text {
+                                            text: modelData.mtS + " MT/s · CL" + (modelData.cl === null || modelData.cl === undefined ? "—" : modelData.cl)
+                                                + " · VDD " + memoryScroll.spdVoltage(modelData.vddMv)
+                                                + " / VDDQ " + memoryScroll.spdVoltage(modelData.vddqMv)
+                                                + " / VPP " + memoryScroll.spdVoltage(modelData.vppMv)
+                                            color: "#e6edf5"
+                                            font.pixelSize: 12
+                                            font.family: "monospace"
+                                        }
+                                        GridLayout {
+                                            Layout.fillWidth: true
+                                            columns: 6
+                                            columnSpacing: 14
+                                            rowSpacing: 2
+                                            Repeater {
+                                                model: [
+                                                    { label: "tAA", value: memoryScroll.spdTime(modelData.tAaPs) },
+                                                    { label: "tRCD", value: memoryScroll.spdTime(modelData.tRcdPs) },
+                                                    { label: "tRP", value: memoryScroll.spdTime(modelData.tRpPs) },
+                                                    { label: "tRAS", value: memoryScroll.spdTime(modelData.tRasPs) },
+                                                    { label: "tRC", value: memoryScroll.spdTime(modelData.tRcPs) },
+                                                    { label: "tRFC1", value: modelData.tRfc1Ns + " ns" }
+                                                ]
+                                                delegate: ColumnLayout {
+                                                    required property var modelData
+                                                    spacing: 0
+                                                    Text {
+                                                        text: modelData.label
+                                                        color: "#aebccd"
+                                                        font.pixelSize: 10
+                                                        font.letterSpacing: 1
+                                                    }
+                                                    Text {
+                                                        text: modelData.value
+                                                        color: "#e6edf5"
+                                                        font.pixelSize: 12
+                                                        font.family: "monospace"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 4
+                                            Text {
+                                                text: modelData.secondaryPopulated
+                                                    ? (profileBlock.expanded ? "▾ secondary timings" : "▸ secondary timings")
+                                                    : "secondary: not populated"
+                                                color: modelData.secondaryPopulated ? "#80b7d9" : "#aebccd"
+                                                font.pixelSize: 10
+                                            }
+                                            TapHandler {
+                                                enabled: modelData.secondaryPopulated
+                                                cursorShape: Qt.PointingHandCursor
+                                                onTapped: profileBlock.expanded = !profileBlock.expanded
+                                            }
+                                        }
+                                        Text {
+                                            visible: profileBlock.expanded && modelData.secondaryPopulated
+                                            Layout.fillWidth: true
+                                            text: "tRRD_L " + memoryScroll.spdTime(modelData.tRrdLPs)
+                                                + " · tCCD_L " + memoryScroll.spdTime(modelData.tCcdLPs)
+                                                + " · tCCD_L_WR " + memoryScroll.spdTime(modelData.tCcdLwrPs)
+                                                + " · tCCD_L_WR2 " + memoryScroll.spdTime(modelData.tCcdLwr2Ps)
+                                                + " · tFAW " + memoryScroll.spdTime(modelData.tFawPs)
+                                                + " · tCCD_L_WTR " + memoryScroll.spdTime(modelData.tCcdLwtrPs)
+                                                + " · tCCD_S_WTR " + memoryScroll.spdTime(modelData.tCcdSwtrPs)
+                                                + " · tRTP " + memoryScroll.spdTime(modelData.tRtpPs) + " ns"
+                                            color: "#aebccd"
+                                            font.pixelSize: 10
+                                            font.family: "monospace"
+                                            wrapMode: Text.WordWrap
+                                        }
+                                    }
+                                }
                             }
-                            Text {
-                                text: modelData.mtS + " MT/s"
-                                Layout.preferredWidth: 70
-                                color: "#e6edf5"
-                                font.pixelSize: 12
-                                font.family: "monospace"
-                            }
-                            Text {
-                                text: modelData.cl === null || modelData.cl === undefined ? "—" : "CL" + modelData.cl
-                                Layout.preferredWidth: 40
-                                color: "#e6edf5"
-                                font.pixelSize: 12
-                                font.family: "monospace"
-                            }
-                            Text {
-                                text: "VDD " + memoryScroll.spdVoltage(modelData.vddMv) + " / " + memoryScroll.spdVoltage(modelData.vddqMv) + " / " + memoryScroll.spdVoltage(modelData.vppMv)
-                                Layout.preferredWidth: 210
-                                color: "#d6e0ec"
-                                font.pixelSize: 12
-                                font.family: "monospace"
-                            }
-                            Text { text: memoryScroll.spdTime(modelData.tAaPs); Layout.preferredWidth: 65; color: "#e6edf5"; font.pixelSize: 12; font.family: "monospace" }
-                            Text { text: memoryScroll.spdTime(modelData.tRcdPs); Layout.preferredWidth: 65; color: "#e6edf5"; font.pixelSize: 12; font.family: "monospace" }
-                            Text { text: memoryScroll.spdTime(modelData.tRpPs); Layout.preferredWidth: 60; color: "#e6edf5"; font.pixelSize: 12; font.family: "monospace" }
-                            Text { text: memoryScroll.spdTime(modelData.tRasPs); Layout.preferredWidth: 65; color: "#e6edf5"; font.pixelSize: 12; font.family: "monospace" }
-                            Text { text: memoryScroll.spdTime(modelData.tRcPs); Layout.preferredWidth: 60; color: "#e6edf5"; font.pixelSize: 12; font.family: "monospace" }
-                            Text { text: modelData.tRfc1Ns + " ns"; Layout.preferredWidth: 80; color: "#d6e0ec"; font.pixelSize: 12; font.family: "monospace" }
-                            Text {
-                                text: memoryScroll.spdCrc(modelData.checksumOk)
-                                Layout.preferredWidth: 40
-                                color: modelData.checksumOk === true ? "#65bea7" : (modelData.checksumOk === false ? "#e0a0a0" : "#aebccd")
-                                font.pixelSize: 12
-                                font.weight: Font.DemiBold
-                            }
-                        }
-                        Text {
-                            Layout.fillWidth: true
-                            text: modelData.secondaryPopulated
-                                ? "secondary: tRRD_L " + memoryScroll.spdTime(modelData.tRrdLPs)
-                                    + " · tCCD_L " + memoryScroll.spdTime(modelData.tCcdLPs)
-                                    + " · tCCD_L_WR " + memoryScroll.spdTime(modelData.tCcdLwrPs)
-                                    + " · tCCD_L_WR2 " + memoryScroll.spdTime(modelData.tCcdLwr2Ps)
-                                    + " · tFAW " + memoryScroll.spdTime(modelData.tFawPs)
-                                    + " · tCCD_L_WTR " + memoryScroll.spdTime(modelData.tCcdLwtrPs)
-                                    + " · tCCD_S_WTR " + memoryScroll.spdTime(modelData.tCcdSwtrPs)
-                                    + " · tRTP " + memoryScroll.spdTime(modelData.tRtpPs) + " ns"
-                                : "secondary: not populated"
-                            color: "#aebccd"
-                            font.pixelSize: 10
-                            font.family: "monospace"
-                            elide: Text.ElideRight
-                        }
-                        Rectangle {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: 1
-                            color: "#2a3442"
                         }
                     }
                 }
