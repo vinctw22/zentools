@@ -52,15 +52,6 @@ ScrollView {
     function spdColor(source) {
         return source === "JEDEC" ? "#80e5c7" : (source === "XMP" ? "#6484bf" : "#d29249");
     }
-    function spdSourceCrc(profiles) {
-        if (!profiles || profiles.length === 0) return "—";
-        var bad = false;
-        for (var i = 0; i < profiles.length; i++) {
-            if (profiles[i].checksumOk === false) bad = true;
-            if (profiles[i].checksumOk === null || profiles[i].checksumOk === undefined) return "CRC —";
-        }
-        return bad ? "CRC BAD" : "CRC OK";
-    }
     signal importRequested
     clip: true
     contentWidth: availableWidth
@@ -376,12 +367,6 @@ ScrollView {
                                     font.pixelSize: 14
                                     font.weight: Font.DemiBold
                                     Layout.fillWidth: true
-                                }
-                                Text {
-                                    text: memoryScroll.spdSourceCrc(sourceCard.modelData.profiles)
-                                    color: "#aebccd"
-                                    font.pixelSize: 11
-                                    font.letterSpacing: 1
                                 }
                             }
                             RowLayout {
