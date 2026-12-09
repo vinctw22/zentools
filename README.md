@@ -82,25 +82,81 @@ online installer (`QMAKE=~/Qt/6.12.1/gcc_64/bin/qmake`), with
 
 ## Install
 
-### Arch Linux (x86_64)
+### Fedora (tested)
 
-Install `zentools` for the CLI, helper, and `zen-epp`, `zen-smu`, and `zen-mem` aliases. Install `zentools-gui` if you also want the Qt desktop application. Executables are installed under `/usr/bin`.
+This fork was built and tested on Fedora 45 with Rust 1.100.1 and Qt 6.12.1.
 
-Download the package files from [GitHub Releases](https://github.com/delfianto/zentools/releases/latest)
-and install them with `sudo pacman -U ./<package-file>`. Pass both files to
-install or upgrade the GUI. If pacman asks to remove the previous packages, answer `y`.
-To build and install both from the checksum-verified release archive:
+Install the build dependencies:
 
 ```sh
-git clone --branch arch-v0.4.1-2 https://github.com/delfianto/zentools.git
-cd zentools/arch
-makepkg -si  # builds and installs both packages
+sudo dnf install -y gcc-c++ cmake make lld mesa-libGL-devel kernel-devel i2c-tools dmidecode
 ```
 
-### Build from source
+Qt 6.12.1 was installed with the official online installer; point `QMAKE` at it.
+Fedora's Qt 6 development packages should also work if they provide Qt 6.5 or
+newer.
+
+Build the CLI and helper:
+
+```sh
+cargo build --release --bin zentools --bin zentools-helper
+```
+
+Build the desktop app:
+
+```sh
+export QMAKE="$HOME/Qt/6.12.1/gcc_64/bin/qmake"
+export RUSTFLAGS="-C target-cpu=native -C link-arg=-fuse-ld=lld"
+cargo build --release -p zentools-gui --no-default-features --bin zentools-gui
+```
+
+Install the CLI:
+
+```sh
+sudo install -m 0755 target/release/zentools /usr/local/bin/zentools
+```
+
+The GUI loads `zentools-helper` from the same directory as the GUI binary. A
+per-user layout:
+
+```sh
+mkdir -p ~/zentools-gui-run
+cp target/release/zentools-gui target/release/zentools-helper ~/zentools-gui-run/
+```
+
+Run it with the Qt 6.12.1 runtime:
+
+```sh
+export LD_LIBRARY_PATH="$HOME/Qt/6.12.1/gcc_64/lib"
+export QML_IMPORT_PATH="$HOME/Qt/6.12.1/gcc_64/qml"
+export QT_PLUGIN_PATH="$HOME/Qt/6.12.1/gcc_64/plugins"
+~/zentools-gui-run/zentools-gui
+```
+
+Load the telemetry modules:
+
+```sh
+sudo modprobe ryzen_smu  # PM table and SMU telemetry
+sudo modprobe msr        # RAPL package power
+```
+
+`ryzen_smu` is not in Fedora's tree; build it against the running kernel. The
+`kernel-devel` package must match `uname -r`:
+
+```sh
+git clone https://github.com/amkillam/ryzen_smu.git
+cd ryzen_smu
+make
+sudo install -D -m 0644 ryzen_smu.ko "/lib/modules/$(uname -r)/extra/ryzen_smu.ko"
+sudo depmod -a
+echo ryzen_smu | sudo tee /etc/modules-load.d/ryzen_smu.conf
+sudo modprobe ryzen_smu
+```
+
+### Build from source (other distributions)
 
 ```bash
-git clone https://github.com/delfianto/zentools
+git clone --branch Fedora-b650m-hdvm2 https://github.com/vinctw22/zentools.git
 cd zentools
 
 # Build + install to ~/.local/bin with symlinks
