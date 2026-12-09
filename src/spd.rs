@@ -161,7 +161,7 @@ fn decode_jedec(bytes: &[u8]) -> Option<SpdProfile> {
     let cl = pick_cl(&cl_supported, t_aa, tck).or_else(|| cl_from_taa(t_aa, tck));
     let mut profile = SpdProfile {
         source: "JEDEC".into(),
-        name: format!("{} MT/s", mt_s(tck)),
+        name: "Baseline".into(),
         enabled: true,
         mt_s: mt_s(tck),
         tck_ps: tck,

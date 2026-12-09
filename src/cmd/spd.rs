@@ -43,10 +43,10 @@ pub fn handle(file: Option<PathBuf>) {
 }
 
 fn print_profile(profile: &SpdProfile) {
-    let enabled = if profile.enabled {
-        "enabled"
+    let state = if profile.source != "JEDEC" && !profile.enabled {
+        " [disabled]"
     } else {
-        "disabled"
+        ""
     };
     let crc = match profile.checksum_ok {
         Some(true) => "CRC OK",
@@ -54,10 +54,10 @@ fn print_profile(profile: &SpdProfile) {
         None => "CRC N/A",
     };
     println!(
-        "  {} {} [{}] {} MT/s CL{} VDD {:.2} V VDDQ {:.2} V VPP {:.2} V {}",
+        "  {} {}{} {} MT/s CL{} VDD {:.2} V VDDQ {:.2} V VPP {:.2} V {}",
         profile.source,
         profile.name,
-        enabled,
+        state,
         profile.mt_s,
         profile
             .cl

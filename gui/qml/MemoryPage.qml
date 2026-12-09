@@ -37,6 +37,18 @@ ScrollView {
     function spdCrc(ok) {
         return ok === true ? "OK" : (ok === false ? "BAD" : "—");
     }
+    function spdProfileStatus(profile) {
+        var crc = "CRC " + memoryScroll.spdCrc(profile.checksumOk);
+        if (profile.source !== "JEDEC" && !profile.enabled) {
+            return profile.checksumOk === true ? "Disabled" : "Disabled · " + crc;
+        }
+        return crc;
+    }
+    function spdProfileColor(profile) {
+        if (profile.checksumOk === false) return "#e0a0a0";
+        if (profile.source !== "JEDEC" && !profile.enabled) return "#aebccd";
+        return "#65bea7";
+    }
     function spdColor(source) {
         return source === "JEDEC" ? "#80e5c7" : (source === "XMP" ? "#6484bf" : "#d29249");
     }
@@ -393,8 +405,8 @@ ScrollView {
                                                 elide: Text.ElideRight
                                             }
                                             Text {
-                                                text: (modelData.enabled ? "Enabled" : "Disabled") + " · CRC " + memoryScroll.spdCrc(modelData.checksumOk)
-                                                color: modelData.checksumOk === false ? "#e0a0a0" : (modelData.enabled ? "#65bea7" : "#aebccd")
+                                                text: memoryScroll.spdProfileStatus(modelData)
+                                                color: memoryScroll.spdProfileColor(modelData)
                                                 font.pixelSize: 10
                                                 font.letterSpacing: 1
                                             }
